@@ -46,6 +46,8 @@ def test_tildes_are_expanded():
 
 def test_the_ollama_url_reads_a_bare_env_var(monkeypatch):
     """OLLAMA_BASE_URL is the name the ecosystem already uses."""
+    # The prefixed name wins when both are set, and CI sets it to "disabled".
+    monkeypatch.delenv("CAREERCRAFT_OLLAMA_BASE_URL", raising=False)
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://gpu-box:11434")
     assert Settings().ollama_base_url == "http://gpu-box:11434"
 
