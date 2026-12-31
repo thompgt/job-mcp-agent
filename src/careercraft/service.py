@@ -28,6 +28,7 @@ from careercraft.core.letters import generate_letter
 from careercraft.core.matching import DEFAULT_MIN_SCORE, rank_jobs
 from careercraft.core.resume import extract_text, parse_resume_text
 from careercraft.core.resume.extract import LayoutLine
+from careercraft.core.resume.profile import parse_profile
 from careercraft.core.resume.skills import load_extra_terms
 from careercraft.core.tailoring import (
     add_rewrites,
@@ -38,6 +39,7 @@ from careercraft.core.tailoring import (
     plan_skills,
     propose_decisions,
     rewrite_bullets,
+    skills_report,
 )
 from careercraft.core.tailoring.evidence import supported_terms
 from careercraft.core.tailoring.rank import coverage, page_estimate
@@ -59,6 +61,7 @@ from careercraft.models import (
     ResumeSummary,
     RewriteBrief,
     RewriteProposal,
+    SkillsReport,
     Strategy,
     TailoredResume,
     TailoredSummary,
@@ -537,6 +540,43 @@ class CareerCraftService:
             backend=resume.backend,
         )
         return resume
+
+    async def import_profile(
+        self, content: str, *, source_name: str | None = None, copy_contacts: bool = True
+    ) -> tuple[ParsedResume, ParsedResume | None]:
+        """Store a resume kept as JSON.
+
+        A public data file should not hold contact details, so the name and
+        contacts come from the latest stored resume, which is also returned.
+        """
+        resume = await anyio.to_thread.run_sync(
+            lambda: parse_profile(
+                content, source_name=source_name, extra_skill_terms=self._extra_skills
+            )
+        )
+        latest = await self.store.latest_resume() if copy_contacts else None
+        if latest is not None:
+            resume.name, resume.contacts = latest.name, latest.contacts
+        resume.id = uuid4().hex[:12]
+        await self.store.save_resume(resume)
+        return resume, latest
+
+    async def skills_report(self, resume_id: str | None = None) -> SkillsReport:
+        """What the saved and pasted jobs ask for that the resume does not list."""
+        resume = await self.get_resume(resume_id)
+        chosen = [job for job, _ in await self.store.list_saved_jobs()]
+        chosen += await self.store.pasted_jobs()
+        jobs = {job.id: job for job in chosen}
+        if not jobs:
+            raise NotFound(
+                "job",
+                "(saved or pasted)",
+                remedy="Save some jobs, or paste postings, so there is something to compare.",
+            )
+        terms = [(await self.job_key_terms(job_id=job_id)).terms for job_id in jobs]
+        return await anyio.to_thread.run_sync(
+            lambda: skills_report(resume, terms, extra_terms=self._extra_skills)
+        )
 
     async def get_resume(self, resume_id: str | None) -> ParsedResume:
         """Fetch a resume by id, or the most recent one when id is omitted."""

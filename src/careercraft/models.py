@@ -440,6 +440,23 @@ class JobFit(Base):
     rewrite_brief: RewriteBrief
 
 
+class SkillDemand(Base):
+    skill: str
+    jobs: int = Field(default=0, description="How many of the jobs ask for it.")
+    required: int = Field(default=0, description="How many of those require it.")
+    evidence: str = Field(default="", description="The resume line that shows it, if any.")
+
+
+class SkillsReport(Base):
+    jobs: int
+    unlisted: list[SkillDemand] = Field(
+        default_factory=list, description="Shown by the resume, but not in its skills list."
+    )
+    gaps: list[SkillDemand] = Field(
+        default_factory=list, description="Asked for, but not shown by the resume."
+    )
+
+
 ExportFormat = Literal["markdown", "html", "docx"]
 
 

@@ -182,6 +182,16 @@ class SqliteStore:
     async def recent_jobs(self, limit: int = 50) -> list[Job]:
         return list(await self._run(self._recent_jobs_sync, limit))
 
+    def _pasted_jobs_sync(self) -> list[Job]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT payload FROM jobs WHERE source = 'pasted' ORDER BY fetched_at DESC"
+            ).fetchall()
+        return [Job.model_validate_json(row["payload"]) for row in rows]
+
+    async def pasted_jobs(self) -> list[Job]:
+        return list(await self._run(self._pasted_jobs_sync))
+
     def _search_jobs_sync(self, needle: str, limit: int) -> list[Job]:
         pattern = f"%{needle.lower()}%"
         with self._connect() as conn:

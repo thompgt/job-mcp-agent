@@ -9,10 +9,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import anyio
 import pytest
 
 from careercraft import __version__
 from careercraft.cli import main
+from careercraft.service import build_service
 from careercraft.settings import get_settings
 
 
@@ -118,3 +120,39 @@ def test_reload_reaches_uvicorn(monkeypatch, argv, expected):
     # An import string, not an app object: the reloader re-imports per change.
     assert captured["app"] == "careercraft.api.app:app"
     assert captured["reload"] is expected
+
+
+def test_import_a_profile_then_report_on_its_skills(capsys, tmp_path: Path):
+    profile = {
+        "education": {"school": "State University", "graduation": "May 2025"},
+        "experience": [
+            {"company": "Acme", "title": "Dev", "points": ["Shipped **Docker** images"]}
+        ],
+        "skills": [{"category": "Languages", "items": ["Python"]}],
+    }
+    path = tmp_path / "resume.json"
+    path.write_text(json.dumps(profile), encoding="utf-8")
+    assert main(["import-profile", str(path)]) == 0
+    assert "no name or contact details" in capsys.readouterr().out
+
+    assert main(["skills-report"]) == 2
+    assert "Save some jobs" in capsys.readouterr().err
+
+    async def paste() -> None:
+        service = build_service(get_settings())
+        for extra in ("Kafka", "Rust"):
+            await service.add_job(description=f"Requirements\n- Docker\n- Terraform\n- {extra}")
+
+    anyio.run(paste)
+    assert main(["skills-report"]) == 0
+    listed, gaps = capsys.readouterr().out.split("Asked for")
+    assert "Docker: 2 jobs, required by 2" in listed
+    assert "Shipped Docker images" in listed
+    assert gaps.index("Terraform: 2 jobs") < gaps.index("Kafka: 1 job")
+
+
+def test_a_malformed_profile_names_the_problem(capsys, tmp_path: Path):
+    path = tmp_path / "resume.json"
+    path.write_text('{"experience": [{"title": "Dev"}], "skills": []}', encoding="utf-8")
+    assert main(["import-profile", str(path)]) == 2
+    assert "experience.0.company" in capsys.readouterr().err
