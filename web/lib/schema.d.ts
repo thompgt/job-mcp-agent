@@ -723,6 +723,11 @@ export interface components {
              * @default false
              */
             used_ocr: boolean;
+            /**
+             * Page Count
+             * @description Pages in the original PDF.
+             */
+            page_count?: number | null;
             /** Source Name */
             source_name?: string | null;
             /**

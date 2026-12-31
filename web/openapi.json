@@ -1786,6 +1786,18 @@
             "title": "Used Ocr",
             "default": false
           },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count",
+            "description": "Pages in the original PDF."
+          },
           "source_name": {
             "anyOf": [
               {
