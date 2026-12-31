@@ -37,7 +37,7 @@ from careercraft.models import (
 
 log = get_logger(__name__)
 
-_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
+_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n(?:- )?")
 
 _THEME_HINTS: list[tuple[str, tuple[str, ...]]] = [
     ("hands-on engineering delivery", ("engineer", "developer", "software", "backend", "platform")),
@@ -175,6 +175,7 @@ def render_template(
     *,
     tone: Tone = "professional",
     length: Length = "medium",
+    extra_skill_terms: tuple[str, ...] = (),
 ) -> str:
     """A serviceable letter with no model involved.
 
@@ -182,7 +183,9 @@ def render_template(
     every claim in it is one the resume supports.
     """
     brief = build_brief(resume, job, tone=tone, length=length)
-    matched, _missing = skill_overlap(resume.skills, job.to_search_text())
+    matched, _missing = skill_overlap(
+        resume.skills, job.to_search_text(), extra_terms=extra_skill_terms
+    )
     company = job.company or "your team"
     name = resume.name or ""
 
@@ -235,6 +238,7 @@ async def generate_letter(
     model: str | None = None,
     temperature: float = 0.7,
     allow_brief: bool = True,
+    extra_skill_terms: tuple[str, ...] = (),
 ) -> CoverLetter:
     """Draft a letter, degrading gracefully when no model is reachable.
 
@@ -242,7 +246,9 @@ async def generate_letter(
     callers that need finished prose no matter what — a web UI, say, where
     there is no downstream model to hand the brief to.
     """
-    matched, missing = skill_overlap(resume.skills, job.to_search_text())
+    matched, missing = skill_overlap(
+        resume.skills, job.to_search_text(), extra_terms=extra_skill_terms
+    )
     resume_id = resume.id or None
 
     if await provider.is_available():
@@ -287,7 +293,9 @@ async def generate_letter(
             generated_by="brief",
         )
 
-    text = render_template(resume, job, tone=tone, length=length)
+    text = render_template(
+        resume, job, tone=tone, length=length, extra_skill_terms=extra_skill_terms
+    )
     return CoverLetter(
         job_id=job.id,
         resume_id=resume_id,

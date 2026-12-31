@@ -17,6 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field
 Tone = Literal["professional", "enthusiastic", "concise", "academic"]
 Length = Literal["short", "medium", "long"]
 Strategy = Literal["auto", "embedding", "keyword"]
+Requirement = Literal["required", "preferred", "mentioned"]
+KeyTermKind = Literal["skill", "tool", "domain", "responsibility"]
 
 
 def _utcnow() -> datetime:
@@ -225,6 +227,34 @@ class MatchResult(Base):
     jobs_considered: int = 0
     jobs_filtered_out: int = 0
     notes: list[str] = Field(default_factory=list)
+
+
+# --------------------------------------------------------------- tailoring
+
+
+class KeyTerm(Base):
+    """Something a job description asks for."""
+
+    term: str = Field(description="Normalised name, so 'k8s' and 'Kubernetes' are one term.")
+    wording: str = Field(
+        description="As the posting writes it. Can be narrower than ``term``: 'pytest' for "
+        "'Testing'. So it is not always a safe replacement."
+    )
+    kind: KeyTermKind
+    requirement: Requirement
+    weight: float = Field(
+        ge=0.0,
+        le=1.0,
+        description="Importance. Every required term outweighs every preferred one.",
+    )
+    count: int = 1
+    source_quote: str = Field(default="", description="The line of the posting it came from.")
+
+
+class JobKeyTerms(Base):
+    job_id: str | None = None
+    title: str = ""
+    terms: list[KeyTerm] = Field(default_factory=list)
 
 
 # ------------------------------------------------------------ cover letters

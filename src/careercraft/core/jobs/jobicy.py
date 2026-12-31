@@ -7,29 +7,19 @@ there is nothing else on offer here.
 
 from __future__ import annotations
 
-import html
-import re
 from datetime import datetime
 from typing import Any
 
 import httpx
 
 from careercraft.core.jobs.base import JobProvider, JobQuery
+from careercraft.core.jobs.text import html_to_text
 from careercraft.errors import ProviderError
 from careercraft.models import Job
 from careercraft.retry import with_retry
 
-_TAG_RE = re.compile(r"<[^>]+>")
 #: Jobicy rejects counts outside this range with a 400.
 _MIN_COUNT, _MAX_COUNT = 1, 50
-
-
-def _strip_html(raw: str) -> str:
-    """Job descriptions arrive as HTML; matching wants prose."""
-    if not raw:
-        return ""
-    text = _TAG_RE.sub(" ", raw)
-    return re.sub(r"\s+", " ", html.unescape(text)).strip()
 
 
 def _parse_date(raw: str | None) -> datetime | None:
@@ -142,7 +132,7 @@ class JobicyProvider(JobProvider):
 
         company = str(raw.get("companyName") or raw.get("company") or "").strip()
         url = str(raw.get("url") or raw.get("jobUrl") or "").strip()
-        description = _strip_html(
+        description = html_to_text(
             str(raw.get("jobDescription") or raw.get("jobExcerpt") or raw.get("description") or "")
         )
 

@@ -391,6 +391,8 @@ class SqliteStore:
             # too — a cached search whose postings were pruned would answer
             # with fewer results than it promised.
             #
+            # Pasted postings are the user's own input and cannot be fetched again.
+            #
             # The cache ids are unpacked in Python rather than with json_each,
             # which is a JSON1 extension this package cannot assume is compiled
             # into every user's sqlite3.
@@ -404,7 +406,7 @@ class SqliteStore:
             clause = f" AND id NOT IN ({','.join('?' * len(ids))})" if ids else ""
             jobs = conn.execute(
                 # The only interpolation is a run of '?' placeholders.
-                "DELETE FROM jobs WHERE fetched_at < ? "  # noqa: S608
+                "DELETE FROM jobs WHERE fetched_at < ? AND source != 'pasted' "  # noqa: S608
                 "AND id NOT IN (SELECT job_id FROM saved_jobs) "
                 "AND id NOT IN (SELECT job_id FROM letters)" + clause,
                 (cutoff, *ids),

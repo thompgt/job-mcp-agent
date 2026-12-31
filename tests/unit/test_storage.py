@@ -233,3 +233,10 @@ async def test_prune_leaves_a_fresh_store_alone(store, resume_text):
         "orphaned_letters": 0,
     }
     assert await store.stats() == {"jobs": 1, "resumes": 1, "letters": 1, "saved_jobs": 0}
+
+
+async def test_prune_keeps_pasted_postings(store):
+    pasted = _job("Pasted").model_copy(update={"source": "pasted"})
+    await store.upsert_jobs([pasted])
+    _age_rows(store, "jobs", "fetched_at", days=90)
+    assert (await store.prune(max_age_days=30))["jobs"] == 0

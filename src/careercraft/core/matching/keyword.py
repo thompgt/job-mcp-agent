@@ -207,8 +207,9 @@ class KeywordScorer:
     #: the free-text similarity has to carry the rest.
     SKILL_WEIGHT = 0.55
 
-    def __init__(self, jobs: list[Job]) -> None:
+    def __init__(self, jobs: list[Job], *, extra_skill_terms: tuple[str, ...] = ()) -> None:
         self._jobs = jobs
+        self._extra_terms = extra_skill_terms
         self._job_texts = [job.to_search_text() for job in jobs]
         self._job_tokens = [tokenize(text) for text in self._job_texts]
         self._idf = _idf(self._job_tokens) if self._job_tokens else {}
@@ -224,7 +225,9 @@ class KeywordScorer:
 
         for index in range(len(self._jobs)):
             text_score = _cosine(resume_vector, self._job_vectors[index])
-            matched, missing = skill_overlap(resume.skills, self._job_texts[index])
+            matched, missing = skill_overlap(
+                resume.skills, self._job_texts[index], extra_terms=self._extra_terms
+            )
 
             posting_skills = len(matched) + len(missing)
             if posting_skills:

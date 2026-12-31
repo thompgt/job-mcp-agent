@@ -11,6 +11,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `ParsedResume` keeps the summary, certifications, awards, publications,
   interests, other education lines, and the skills section with its categories,
   wording and order. These were dropped before.
+- Key terms from a job description, each with a weight, the line it came from,
+  and whether it is required, preferred or only mentioned. Terms outside the
+  skill vocabulary are found too. Not yet exposed as a tool or route.
+- Pasted job descriptions can be stored as jobs, and are never pruned.
 
 ### Fixed
 
@@ -22,6 +26,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   together, and bold text is detected.
 - A second experience section is added to the first instead of replacing it, and
   `C++` is no longer rewritten as `C + +`.
+- Job descriptions keep their headings and lists. A degree under "Nice to have"
+  does not hide a job from candidates without it.
+- Skills from `CAREERCRAFT_SKILL_VOCAB_PATH` are recognised in postings, not only
+  in resumes.
 - SQLite connections are closed after each operation.
 
 ## [0.1.0] — 2026-07-26

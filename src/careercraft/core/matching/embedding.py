@@ -43,7 +43,10 @@ def get_encoder(model_name: str) -> Any:
 class EmbeddingScorer:
     """Cosine similarity between resume and posting embeddings."""
 
-    def __init__(self, jobs: list[Job], *, model_name: str) -> None:
+    def __init__(
+        self, jobs: list[Job], *, model_name: str, extra_skill_terms: tuple[str, ...] = ()
+    ) -> None:
+        self._extra_terms = extra_skill_terms
         self._jobs = jobs
         self._job_texts = [job.to_search_text() for job in jobs]
         self._model_name = model_name
@@ -64,7 +67,9 @@ class EmbeddingScorer:
 
         results: list[tuple[float, list[str], list[str]]] = []
         for index, similarity in enumerate(sims):
-            matched, missing = skill_overlap(resume.skills, self._job_texts[index])
+            matched, missing = skill_overlap(
+                resume.skills, self._job_texts[index], extra_terms=self._extra_terms
+            )
             # Cosine over these models is effectively in [0, 1] for related
             # text, but clamp so the contract in the model schema holds.
             results.append((min(1.0, max(0.0, float(similarity))), matched, missing))

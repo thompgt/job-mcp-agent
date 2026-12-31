@@ -72,3 +72,17 @@ def test_skill_overlap_on_empty_inputs():
 def test_extra_terms_extend_the_vocabulary():
     assert "Splunk" not in extract_skills("Monitored with Splunk daily.")
     assert "Splunk" in extract_skills("Monitored with Splunk daily.", extra_terms=("Splunk",))
+
+
+def test_custom_terms_count_on_the_job_side_too():
+    matched, missing = skill_overlap(
+        ["Splunk"], "Splunk and Zig needed.", extra_terms=("Splunk", "Zig")
+    )
+    assert (matched, missing) == (["Splunk"], ["Zig"])
+
+
+def test_a_custom_term_that_is_already_an_alias_is_one_skill():
+    assert extract_skills("k8s and Postgres", extra_terms=("K8s", "Postgres")) == [
+        "Kubernetes",
+        "PostgreSQL",
+    ]

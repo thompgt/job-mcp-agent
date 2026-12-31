@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
+from careercraft.core.jobs.text import read_posting
 from careercraft.models import Job, ParsedResume
 
 SENIOR_TERMS = (
@@ -115,8 +116,14 @@ def _demands_degree(text: str, terms: tuple[str, ...]) -> bool:
     required; Master's preferred" in a single sentence, and reading the whole
     description as one blob turns that into a hard master's gate.
     """
-    lowered = text.lower()
-    for clause in _SENTENCE_SPLIT.split(lowered):
+    clauses = [
+        clause
+        for statement in read_posting(text)
+        # Under "Nice to have", nothing is a requirement.
+        if statement.section != "preferred"
+        for clause in _SENTENCE_SPLIT.split(statement.text.lower())
+    ]
+    for clause in clauses:
         if not any(term in clause for term in terms):
             continue
         if any(soft in clause for soft in _SOFTENERS):
@@ -128,11 +135,11 @@ def _demands_degree(text: str, terms: tuple[str, ...]) -> bool:
 
 
 def job_requires_masters(job: Job) -> bool:
-    return _demands_degree(f"{job.title}. {job.description}", _MASTERS_TERMS)
+    return _demands_degree(f"{job.title}.\n{job.description}", _MASTERS_TERMS)
 
 
 def job_requires_phd(job: Job) -> bool:
-    return _demands_degree(f"{job.title}. {job.description}", _PHD_TERMS)
+    return _demands_degree(f"{job.title}.\n{job.description}", _PHD_TERMS)
 
 
 def highest_degree(resume: ParsedResume) -> int:

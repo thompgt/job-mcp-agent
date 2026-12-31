@@ -138,8 +138,11 @@ _DELIM_CLASS = r"[,;:|/•\t\n·]"
 def _compiled(extra_terms: tuple[str, ...] = ()) -> list[tuple[str, re.Pattern[str]]]:
     """Build one compiled pattern per canonical skill, longest alias first."""
     vocab: dict[str, list[str]] = {k: [k, *v] for k, v in SKILL_VOCABULARY.items()}
+    known = {alias.lower() for aliases in vocab.values() for alias in aliases}
     for term in extra_terms:
-        vocab.setdefault(term, [term])
+        # A custom term that is already an alias stays one skill, not two.
+        if term.lower() not in known:
+            vocab[term] = [term]
 
     compiled: list[tuple[str, re.Pattern[str]]] = []
     for canonical, aliases in vocab.items():
@@ -169,6 +172,17 @@ def load_extra_terms(path: Path | None) -> tuple[str, ...]:
     return tuple(line.strip() for line in lines if line.strip() and not line.startswith("#"))
 
 
+def find_skills(text: str, *, extra_terms: tuple[str, ...] = ()) -> list[tuple[str, int, int]]:
+    """Every mention of a known skill, as ``(canonical name, start, end)``."""
+    mentions = []
+    for canonical, rx in _compiled(extra_terms):
+        for match in rx.finditer(text):
+            raw = match.group(0)
+            start = match.start() + len(raw) - len(raw.lstrip())
+            mentions.append((canonical, start, start + len(raw.strip())))
+    return sorted(mentions, key=lambda m: (m[1], -m[2]))
+
+
 def extract_skills(text: str, *, extra_terms: tuple[str, ...] = ()) -> list[str]:
     """Return the canonical skills mentioned in ``text``, sorted."""
     if not text:
@@ -177,13 +191,15 @@ def extract_skills(text: str, *, extra_terms: tuple[str, ...] = ()) -> list[str]
     return sorted(found, key=str.lower)
 
 
-def skill_overlap(resume_skills: list[str], job_text: str) -> tuple[list[str], list[str]]:
+def skill_overlap(
+    resume_skills: list[str], job_text: str, *, extra_terms: tuple[str, ...] = ()
+) -> tuple[list[str], list[str]]:
     """Split the skills a posting mentions into ones the resume has and hasn't.
 
     Returns ``(matched, missing)``. ``missing`` is the genuinely useful half —
     it tells the candidate what to address in a cover letter.
     """
-    job_skills = set(extract_skills(job_text))
+    job_skills = set(extract_skills(job_text, extra_terms=extra_terms))
     have = {s.lower() for s in resume_skills}
     matched = sorted((s for s in job_skills if s.lower() in have), key=str.lower)
     missing = sorted((s for s in job_skills if s.lower() not in have), key=str.lower)
