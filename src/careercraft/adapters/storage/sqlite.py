@@ -24,11 +24,18 @@ from typing import Any
 import anyio.to_thread
 
 from careercraft.logging import get_logger
-from careercraft.models import CoverLetter, Job, ParsedResume, ResumeSummary
+from careercraft.models import (
+    CoverLetter,
+    Job,
+    ParsedResume,
+    ResumeSummary,
+    TailoredResume,
+    TailoredSummary,
+)
 
 log = get_logger(__name__)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -62,6 +69,14 @@ CREATE TABLE IF NOT EXISTS saved_jobs (
     job_id   TEXT PRIMARY KEY,
     note     TEXT NOT NULL DEFAULT '',
     saved_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tailored_resumes (
+    id         TEXT PRIMARY KEY,
+    resume_id  TEXT NOT NULL,
+    job_id     TEXT NOT NULL,
+    payload    TEXT NOT NULL,
+    created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS search_cache (
@@ -268,6 +283,8 @@ class SqliteStore:
                 ).rowcount
                 if letters:
                     log.info("storage.letters_deleted", resume_id=resume_id, count=letters)
+                # A tailored version is a copy of the resume.
+                conn.execute("DELETE FROM tailored_resumes WHERE resume_id = ?", (resume_id,))
         return deleted
 
     async def delete_resume(self, resume_id: str) -> bool:
@@ -301,6 +318,64 @@ class SqliteStore:
     async def get_letter(self, letter_id: str) -> CoverLetter | None:
         result = await self._run(self._get_letter_sync, letter_id)
         return result  # type: ignore[no-any-return]
+
+    # --------------------------------------------------- tailored resumes
+
+    def _save_tailored_sync(self, tailored: TailoredResume) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO tailored_resumes (id, resume_id, job_id, payload, created_at) "
+                "VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
+                (
+                    tailored.id,
+                    tailored.resume_id,
+                    tailored.job_id,
+                    tailored.model_dump_json(),
+                    tailored.created_at.isoformat(),
+                ),
+            )
+
+    async def save_tailored(self, tailored: TailoredResume) -> None:
+        await self._run(self._save_tailored_sync, tailored)
+
+    def _get_tailored_sync(self, tailored_id: str) -> TailoredResume | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT payload FROM tailored_resumes WHERE id = ?", (tailored_id,)
+            ).fetchone()
+        return TailoredResume.model_validate_json(row["payload"]) if row else None
+
+    async def get_tailored(self, tailored_id: str) -> TailoredResume | None:
+        result = await self._run(self._get_tailored_sync, tailored_id)
+        return result  # type: ignore[no-any-return]
+
+    def _list_tailored_sync(self, resume_id: str | None, limit: int) -> list[TailoredSummary]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT payload FROM tailored_resumes WHERE ? IS NULL OR resume_id = ? "
+                "ORDER BY created_at DESC LIMIT ?",
+                (resume_id, resume_id, limit),
+            ).fetchall()
+        fields = set(TailoredSummary.model_fields)
+        return [
+            TailoredSummary.model_validate(
+                TailoredResume.model_validate_json(row["payload"]).model_dump(include=fields)
+            )
+            for row in rows
+        ]
+
+    async def list_tailored(
+        self, resume_id: str | None = None, limit: int = 50
+    ) -> list[TailoredSummary]:
+        return list(await self._run(self._list_tailored_sync, resume_id, limit))
+
+    def _delete_tailored_sync(self, tailored_id: str) -> bool:
+        with self._connect() as conn:
+            cursor = conn.execute("DELETE FROM tailored_resumes WHERE id = ?", (tailored_id,))
+        return cursor.rowcount > 0
+
+    async def delete_tailored(self, tailored_id: str) -> bool:
+        return bool(await self._run(self._delete_tailored_sync, tailored_id))
 
     # -------------------------------------------------------- saved  jobs
 
@@ -408,7 +483,8 @@ class SqliteStore:
                 # The only interpolation is a run of '?' placeholders.
                 "DELETE FROM jobs WHERE fetched_at < ? AND source != 'pasted' "  # noqa: S608
                 "AND id NOT IN (SELECT job_id FROM saved_jobs) "
-                "AND id NOT IN (SELECT job_id FROM letters)" + clause,
+                "AND id NOT IN (SELECT job_id FROM letters) "
+                "AND id NOT IN (SELECT job_id FROM tailored_resumes)" + clause,
                 (cutoff, *ids),
             ).rowcount
             # Letters whose resume was deleted before the cascade above existed.
@@ -436,7 +512,7 @@ class SqliteStore:
         with self._connect() as conn:
             return {
                 table: int(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])  # noqa: S608
-                for table in ("jobs", "resumes", "letters", "saved_jobs")
+                for table in ("jobs", "resumes", "letters", "saved_jobs", "tailored_resumes")
             }
 
     async def stats(self) -> dict[str, int]:

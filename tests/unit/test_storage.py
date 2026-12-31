@@ -10,7 +10,7 @@ import anyio
 
 from careercraft.adapters.storage import SqliteStore
 from careercraft.core.resume.parse import parse_resume_text
-from careercraft.models import CoverLetter, Job
+from careercraft.models import CoverLetter, Job, TailoredResume
 
 
 def _job(title: str = "Data Analyst", company: str = "Acme") -> Job:
@@ -22,7 +22,13 @@ async def test_initialize_is_idempotent(settings):
     store = SqliteStore(settings.db_path)
     await store.initialize()
     await store.initialize()
-    assert await store.stats() == {"jobs": 0, "resumes": 0, "letters": 0, "saved_jobs": 0}
+    assert await store.stats() == {
+        "jobs": 0,
+        "resumes": 0,
+        "letters": 0,
+        "saved_jobs": 0,
+        "tailored_resumes": 0,
+    }
 
 
 async def test_upsert_is_content_addressed(store):
@@ -132,7 +138,13 @@ async def test_stats_counts_each_table(store, resume_text):
     await store.save_resume(resume)
     await store.save_letter("L1", CoverLetter(job_id=job.id))
     await store.save_job(job.id)
-    assert await store.stats() == {"jobs": 1, "resumes": 1, "letters": 1, "saved_jobs": 1}
+    assert await store.stats() == {
+        "jobs": 1,
+        "resumes": 1,
+        "letters": 1,
+        "saved_jobs": 1,
+        "tailored_resumes": 0,
+    }
 
 
 # ------------------------------------------------------------- housekeeping
@@ -232,7 +244,13 @@ async def test_prune_leaves_a_fresh_store_alone(store, resume_text):
         "search_cache": 0,
         "orphaned_letters": 0,
     }
-    assert await store.stats() == {"jobs": 1, "resumes": 1, "letters": 1, "saved_jobs": 0}
+    assert await store.stats() == {
+        "jobs": 1,
+        "resumes": 1,
+        "letters": 1,
+        "saved_jobs": 0,
+        "tailored_resumes": 0,
+    }
 
 
 async def test_prune_keeps_pasted_postings(store):
@@ -240,3 +258,14 @@ async def test_prune_keeps_pasted_postings(store):
     await store.upsert_jobs([pasted])
     _age_rows(store, "jobs", "fetched_at", days=90)
     assert (await store.prune(max_age_days=30))["jobs"] == 0
+
+
+async def test_prune_keeps_a_posting_a_resume_was_tailored_to(store):
+    resume = parse_resume_text("Jane Doe")
+    resume.id = "r1"
+    await store.save_resume(resume)
+    job = _job()
+    await store.upsert_jobs([job])
+    await store.save_tailored(TailoredResume(id="t1", resume_id="r1", job_id=job.id, resume=resume))
+    await store.prune(max_age_days=0)
+    assert await store.get_job(job.id) is not None
