@@ -23,7 +23,7 @@ from careercraft.adapters.llm import NullProvider, OllamaProvider
 from careercraft.adapters.storage import SqliteStore
 from careercraft.core.export import export_filename, export_resume
 from careercraft.core.jobs import JobicyProvider, JobProvider, JobQuery, MockProvider
-from careercraft.core.jobs.text import html_to_text
+from careercraft.core.jobs.text import heading_section, html_to_text
 from careercraft.core.letters import generate_letter
 from careercraft.core.matching import DEFAULT_MIN_SCORE, rank_jobs
 from careercraft.core.resume import extract_text, parse_resume_text
@@ -215,7 +215,9 @@ class CareerCraftService:
         """Store a pasted job description, so every feature can use it as a job."""
         text = self._clean_posting(description)
         first_line = text.splitlines()[0].strip(" #*-")
-        title = title.strip() or (first_line if len(first_line.split()) <= 10 else "Untitled role")
+        # "Requirements" on the first line is a heading, not the job's title.
+        usable = len(first_line.split()) <= 10 and heading_section(first_line) is None
+        title = title.strip() or (first_line if usable else "Untitled role")
         identity = url.strip() or hashlib.sha256(text.encode()).hexdigest()
         job = Job(
             id=Job.make_id(title, company, identity),

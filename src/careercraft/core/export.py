@@ -35,9 +35,9 @@ SUFFIXES: dict[ExportFormat, str] = {"markdown": "md", "html": "html", "docx": "
 
 @dataclass(frozen=True, slots=True)
 class Block:
-    kind: Literal["name", "contact", "heading", "entry", "bullet", "text", "skills"]
+    kind: Literal["name", "contact", "heading", "entry", "role", "bullet", "text", "skills"]
     text: str
-    #: Dates for an entry, or the items of a skills line.
+    #: Dates for an entry or role, or the items of a skills line.
     side: str = ""
 
 
@@ -89,11 +89,13 @@ def _blocks(resume: ParsedResume) -> Iterator[Block]:
 
 def _experience(resume: ParsedResume) -> Iterator[Block]:
     for role in resume.experience:
-        yield Block(
-            "entry",
-            ", ".join(p for p in (role.title, role.organization) if p),
-            role.period or "",
-        )
+        # Employer and title on separate lines: on one line, parsers have to
+        # guess where the title stops.
+        if role.organization and role.title:
+            yield Block("entry", role.organization)
+            yield Block("role", role.title, role.period or "")
+        else:
+            yield Block("entry", role.title or role.organization, role.period or "")
         yield from (Block("bullet", h) for h in role.highlights)
 
 
@@ -128,7 +130,9 @@ def to_markdown(resume: ParsedResume) -> str:
     previous = ""
     for block in _blocks(resume):
         text, side = _md(block.text), _md(block.side)
-        if out and not (block.kind == previous and block.kind in ("bullet", "skills")):
+        if block.kind == "role":
+            out[-1] += "  "  # a line break, not a new paragraph
+        elif out and not (block.kind == previous and block.kind in ("bullet", "skills")):
             out.append("")
         if block.kind == "name":
             out.append(f"# {text}")
@@ -136,6 +140,8 @@ def to_markdown(resume: ParsedResume) -> str:
             out.append(f"## {text}")
         elif block.kind == "entry":
             out.append(f"**{text}**" + (f" ({side})" if side else ""))
+        elif block.kind == "role":
+            out.append(f"*{text}*" + (f" ({side})" if side else ""))
         elif block.kind == "bullet":
             out.append(f"- {text}")
         elif block.kind == "skills":
@@ -156,7 +162,8 @@ h1 { font-size: 18pt; margin: 0; text-align: center; }
 .contact { text-align: center; margin: 2pt 0 0; }
 h2 { font-size: 11.5pt; margin: 10pt 0 3pt; border-bottom: 1px solid #444; }
 h3 { font-size: 10.5pt; margin: 5pt 0 0; break-after: avoid; }
-h3 span { float: right; font-weight: normal; }
+h3 span, .role span { float: right; font-weight: normal; font-style: normal; }
+.role { margin: 0; font-style: italic; break-after: avoid; }
 p { margin: 2pt 0; }
 ul { margin: 2pt 0; padding-left: 16pt; }
 @media print { body { margin: 0; padding: 0; max-width: none; } }
@@ -179,6 +186,8 @@ def to_html(resume: ParsedResume) -> str:
             body.append(f"<h2>{text}</h2>")
         elif block.kind == "entry":
             body.append(f"<h3>{f'<span>{side}</span>' if side else ''}{text}</h3>")
+        elif block.kind == "role":
+            body.append(f'<p class="role">{f"<span>{side}</span>" if side else ""}{text}</p>')
         elif block.kind == "bullet":
             body.append(f"<li>{text}</li>")
         elif block.kind == "skills":
@@ -229,10 +238,11 @@ def to_docx(resume: ParsedResume) -> bytes:
             document.add_paragraph(text, "Heading 1")
         elif block.kind == "bullet":
             document.add_paragraph(text, "List Bullet")
-        elif block.kind == "entry":
+        elif block.kind in ("entry", "role"):
             line = document.add_paragraph()
             line.paragraph_format.keep_with_next = True
-            line.add_run(text).bold = True
+            run = line.add_run(text)
+            run.bold, run.italic = block.kind == "entry", block.kind == "role"
             if side:
                 line.paragraph_format.tab_stops.add_tab_stop(width, WD_TAB_ALIGNMENT.RIGHT)
                 line.add_run(f"\t{side}")

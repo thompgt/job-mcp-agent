@@ -74,5 +74,8 @@ def test_word_round_trips_through_the_parser(resume_text, tmp_path):
     assert [len(e.highlights) for e in again.experience] == [
         len(e.highlights) for e in original.experience
     ]
+    assert [(e.title, e.organization, e.period) for e in again.experience] == [
+        (e.title, e.organization, e.period) for e in original.experience
+    ]
     assert [p.name for p in again.projects] == [p.name for p in original.projects]
     assert [g.items for g in again.skill_groups] == [g.items for g in original.skill_groups]

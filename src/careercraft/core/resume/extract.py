@@ -78,8 +78,16 @@ def _read_docx(path: Path) -> str:
         raise DependencyMissing("Reading Word resumes", "pdf", package="careercraft-mcp[pdf]")
     from docx import Document
 
-    doc = Document(str(path))
-    return "\n".join(p.text for p in doc.paragraphs)
+    lines = []
+    for paragraph in Document(str(path)).paragraphs:
+        # Word draws list bullets from the style, so they are not in the text.
+        style = (paragraph.style.name if paragraph.style else "") or ""
+        properties = paragraph._p.pPr
+        listed = style.startswith("List") or (
+            properties is not None and properties.numPr is not None
+        )
+        lines.append(f"- {paragraph.text}" if listed and paragraph.text else paragraph.text)
+    return "\n".join(lines)
 
 
 def _read_txt(path: Path) -> str:

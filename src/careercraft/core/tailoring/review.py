@@ -140,8 +140,8 @@ def _skill_decisions(
         for p in plan.proposals
     ]
     if len(set(categories)) == len(categories):
-        after = [g.category for g in tailored.skill_groups]
-        if [c for c in after if c in categories] != categories:
+        after = [g.category for g in tailored.skill_groups if g.category in categories]
+        if after != categories:
             out.append(
                 _decision(
                     "reorder",
@@ -166,8 +166,8 @@ def _skill_decisions(
             for old, new in zip(group.items, spelled, strict=True)
             if old != new
         ]
-        after = ranked[group.category]
-        if [i for i in after if i in spelled] != spelled and categories.count(group.category) == 1:
+        after = [item for item in ranked[group.category] if item in spelled]
+        if after != spelled and categories.count(group.category) == 1:
             out.append(
                 _decision(
                     "reorder",
@@ -261,15 +261,15 @@ def _apply_to_skills(
     for position, group in enumerate(out):
         mine = [d for d in decisions if d.position == position]
         accepted = [d for d in mine if d.accepted]
-        # In front, since the posting asks for them.
-        group.items[:0] = [d.after[0] for d in accepted if d.kind == "add_skill"]
         order = next((d.after for d in accepted if d.kind == "reorder"), [])
         # ``order`` uses the posting's spellings, whether or not they were accepted.
         ranks = {i: _rank(i, order) for i in group.items}
         ranks |= {d.before[0]: _rank(d.after[0], order) for d in mine if d.kind == "respell"}
         group.items = sorted(group.items, key=ranks.__getitem__)
         wanted = {d.before[0]: d.after[0] for d in accepted if d.kind == "respell"}
-        group.items = [wanted.get(i, i) for i in group.items]
+        # New skills go in front, since the posting asks for them.
+        added = [d.after[0] for d in accepted if d.kind == "add_skill"]
+        group.items = added + [wanted.get(i, i) for i in group.items]
     for decision in decisions:
         if decision.kind == "add_skill" and decision.accepted and decision.position is None:
             new = next((g for g in out[len(groups) :] if g.category == decision.entry), None)

@@ -312,3 +312,8 @@ async def test_a_letter_can_use_the_tailored_version(service):
     other = await service.add_job(description="Requirements\n- Cooking", title="Chef")
     with pytest.raises(ValidationFailed):
         await service.generate_cover_letter(job_id=other.id, tailored_id=saved.id)
+
+
+async def test_a_heading_is_not_taken_for_the_job_title(service):
+    assert (await service.add_job(description="Requirements\n- Python")).title == "Untitled role"
+    assert (await service.add_job(description="Data Analyst\n- Python")).title == "Data Analyst"
