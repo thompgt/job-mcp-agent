@@ -157,6 +157,7 @@ class ParsedResume(Base):
     ``spacy+layout``. Useful when a result looks thin — a regex-only parse
     cannot find a name that is not on one of the first lines."""
     used_ocr: bool = False
+    page_count: int | None = Field(default=None, description="Pages in the original PDF.")
     source_name: str | None = None
     parsed_at: datetime = Field(default_factory=_utcnow)
 
@@ -193,6 +194,24 @@ class ParsedResume(Base):
             parts.append("Projects: " + " | ".join(proj))
 
         return "\n".join(parts)
+
+    def to_full_text(self) -> str:
+        """Everything the resume says, for checking what it supports."""
+        parts = [self.summary or ""]
+        for role in self.experience:
+            parts += [role.title, role.organization, *role.highlights]
+        for project in self.projects:
+            parts += [project.name, *project.highlights]
+        for entry in self.education:
+            parts += [entry.text, *entry.details]
+        if self.skill_groups:
+            parts += [", ".join(group.items) for group in self.skill_groups]
+        else:
+            parts.append(", ".join(self.skills))
+        parts += [*self.certifications, *self.awards]
+        for section in self.other_sections:
+            parts += section.lines
+        return "\n".join(p for p in parts if p)
 
 
 class ResumeSummary(Base):
@@ -255,6 +274,34 @@ class JobKeyTerms(Base):
     job_id: str | None = None
     title: str = ""
     terms: list[KeyTerm] = Field(default_factory=list)
+
+
+class TailoringChange(Base):
+    """One difference between the original resume and the tailored one."""
+
+    action: Literal["moved", "trimmed"]
+    section: str
+    entry: str = Field(default="", description="The role or project it belongs to.")
+    text: str
+    from_position: int | None = None
+    to_position: int | None = None
+    reason: str
+
+
+class TailoredDraft(Base):
+    """A resume fitted to one job. The stored original is never altered."""
+
+    resume: ParsedResume
+    changes: list[TailoringChange] = Field(default_factory=list)
+    key_terms: list[KeyTerm] = Field(default_factory=list)
+    coverage_before: float = Field(
+        default=0.0, description="Share of what the posting asks for, by weight, 0-1."
+    )
+    coverage_after: float = Field(
+        default=0.0, description="Can only fall here, since trimming removes text."
+    )
+    estimated_pages: float = 0.0
+    fits: bool = True
 
 
 # ------------------------------------------------------------ cover letters

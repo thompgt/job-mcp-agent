@@ -194,6 +194,19 @@ def _cosine(a: dict[str, float], b: dict[str, float]) -> float:
     return dot / (norm_a * norm_b)
 
 
+def similarities(query: str, texts: list[str]) -> list[float]:
+    """TF-IDF cosine of each text against ``query``, 0-1."""
+    documents = [tokenize(text) for text in texts]
+    query_tokens = tokenize(query)
+    idf = _idf([*documents, query_tokens])
+
+    def vector(tokens: list[str]) -> dict[str, float]:
+        return {term: tf * idf[term] for term, tf in _tf_weights(tokens).items()}
+
+    target = vector(query_tokens)
+    return [_cosine(vector(tokens), target) for tokens in documents]
+
+
 class KeywordScorer:
     """TF-IDF cosine plus skill coverage, fitted over one candidate set.
 

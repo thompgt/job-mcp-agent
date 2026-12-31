@@ -27,7 +27,7 @@ from careercraft.core.matching import DEFAULT_MIN_SCORE, rank_jobs
 from careercraft.core.resume import extract_text, parse_resume_text
 from careercraft.core.resume.extract import LayoutLine
 from careercraft.core.resume.skills import load_extra_terms
-from careercraft.core.tailoring import extract_key_terms
+from careercraft.core.tailoring import extract_key_terms, prioritise
 from careercraft.errors import NotFound, ValidationFailed
 from careercraft.llm import LLMProvider
 from careercraft.logging import get_logger
@@ -41,6 +41,7 @@ from careercraft.models import (
     ParsedResume,
     ResumeSummary,
     Strategy,
+    TailoredDraft,
     Tone,
 )
 from careercraft.settings import Settings, get_settings
@@ -228,6 +229,33 @@ class CareerCraftService:
         )
         return JobKeyTerms(job_id=job_id, title=title, terms=terms)
 
+    async def tailor_resume(
+        self,
+        *,
+        job_id: str,
+        resume_id: str | None = None,
+        pages: int | None = 1,
+    ) -> TailoredDraft:
+        """Fit a stored resume to a stored job. Nothing is saved or reworded."""
+        if pages is not None and pages < 1:
+            raise ValidationFailed(
+                "pages must be at least 1.", remedy="Leave pages empty to keep every bullet."
+            )
+        job = await self.get_job(job_id)
+        resume = await self.get_resume(resume_id)
+        key_terms = await self.job_key_terms(job_id=job_id)
+        draft = await anyio.to_thread.run_sync(
+            lambda: prioritise(
+                resume,
+                key_terms.terms,
+                description=job.description,
+                pages=pages,
+                extra_terms=self._extra_skills,
+            )
+        )
+        draft.key_terms = key_terms.terms
+        return draft
+
     @staticmethod
     def _clean_posting(raw: str) -> str:
         if len(raw) > MAX_POSTING_CHARS:
@@ -301,6 +329,7 @@ class CareerCraftService:
             document = await anyio.to_thread.run_sync(
                 lambda: extract_text(path, enable_ocr=self.settings.enable_ocr)
             )
+            page_count = document.page_count
             body, layout, name, used_ocr = (
                 document.text,
                 document.layout_lines,
@@ -308,6 +337,7 @@ class CareerCraftService:
                 document.used_ocr,
             )
         else:
+            page_count = None
             body, layout, name, used_ocr = text or "", None, source_name, False
 
         if not body.strip():
@@ -327,6 +357,7 @@ class CareerCraftService:
             limiter=_CPU_LIMITER,
         )
         resume.id = uuid4().hex[:12]
+        resume.page_count = page_count
 
         if persist:
             await self.store.save_resume(resume)
