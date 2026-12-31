@@ -64,6 +64,21 @@ def _parser() -> argparse.ArgumentParser:
     parse.add_argument("path", help="Path to a .pdf, .docx, .txt or .md resume.")
     parse.add_argument("--no-store", action="store_true", help="Do not persist the result.")
 
+    profile = sub.add_parser(
+        "import-profile", help="Store a resume kept as JSON, such as a portfolio's resume.json."
+    )
+    profile.add_argument("path", help="Path to the JSON file.")
+    profile.add_argument(
+        "--no-contacts",
+        action="store_true",
+        help="Do not copy the name and contact details from the latest stored resume.",
+    )
+
+    report = sub.add_parser(
+        "skills-report", help="Compare your skills list with your saved and pasted jobs."
+    )
+    report.add_argument("--resume", default=None, help="Resume id. Default: the latest.")
+
     return parser
 
 
@@ -197,6 +212,62 @@ def _cmd_parse(settings: Settings, path: str, *, persist: bool) -> int:
     return anyio.run(run)
 
 
+def _cmd_import_profile(settings: Settings, path: str, *, copy_contacts: bool) -> int:
+    import anyio
+
+    from careercraft.adapters.files import resolve_allowed
+    from careercraft.service import build_service
+
+    async def run() -> int:
+        service = build_service(settings)
+        await service.startup()
+        target = resolve_allowed(path, settings.allowed_paths, transport="stdio")
+        resume, source = await service.import_profile(
+            target.read_text(encoding="utf-8"), source_name=target.name, copy_contacts=copy_contacts
+        )
+        print(f"Stored as resume {resume.id}, now your latest.")
+        if source is not None:
+            origin = source.source_name or source.id
+            print(f"Name and contact details copied from {origin}.")
+        else:
+            print("It has no name or contact details, so exports will not either.")
+        return 0
+
+    return anyio.run(run)
+
+
+def _cmd_skills_report(settings: Settings, resume_id: str | None) -> int:
+    import anyio
+
+    from careercraft.models import SkillDemand
+    from careercraft.service import build_service
+
+    def show(entry: SkillDemand) -> None:
+        required = f", required by {entry.required}" if entry.required else ""
+        print(f"  {entry.skill}: {entry.jobs} job{'s' if entry.jobs != 1 else ''}{required}")
+        if entry.evidence:
+            print(f"      shown by: {entry.evidence}")
+
+    async def run() -> int:
+        service = build_service(settings)
+        await service.startup()
+        report = await service.skills_report(resume_id)
+        print(f"Compared with {report.jobs} saved or pasted job{'s' if report.jobs != 1 else ''}.")
+        print("\nYou show these but do not list them:")
+        for entry in report.unlisted[:20]:
+            show(entry)
+        if not report.unlisted:
+            print("  none")
+        print("\nAsked for, but not on your resume. List one only if you have it:")
+        for entry in report.gaps[:20]:
+            show(entry)
+        if not report.gaps:
+            print("  none")
+        return 0
+
+    return anyio.run(run)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     settings = _apply_overrides(get_settings(), args)
@@ -214,6 +285,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_info(settings)
         if command == "parse":
             return _cmd_parse(settings, args.path, persist=not args.no_store)
+        if command == "import-profile":
+            return _cmd_import_profile(settings, args.path, copy_contacts=not args.no_contacts)
+        if command == "skills-report":
+            return _cmd_skills_report(settings, args.resume)
     except CareerCraftError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

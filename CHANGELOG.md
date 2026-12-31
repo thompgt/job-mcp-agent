@@ -29,6 +29,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `export_resume`, with a `tailor_resume_workflow` prompt and `/api/tailor` routes.
 - A Tailor step in the web UI. Cover letters can use the tailored version.
 - `ParsedResume` keeps the section order and other header details, such as a city.
+- `careercraft import-profile` reads a resume kept as JSON, such as a portfolio's data
+  file, and `careercraft skills-report` compares its skills list with saved jobs.
 
 ### Fixed
 

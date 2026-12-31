@@ -2,6 +2,7 @@
 
 from careercraft.core.tailoring.keywords import extract_key_terms
 from careercraft.core.tailoring.rank import prioritise
+from careercraft.core.tailoring.report import skills_report
 from careercraft.core.tailoring.review import (
     add_rewrites,
     apply_decisions,
@@ -21,5 +22,6 @@ __all__ = [
     "prioritise",
     "propose_decisions",
     "rewrite_bullets",
+    "skills_report",
     "tailor_skills",
 ]

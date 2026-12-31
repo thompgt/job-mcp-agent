@@ -166,7 +166,7 @@ flowchart TB
 
     CD -->|"JSON-RPC over stdio or HTTP"| MCP["careercraft.mcp.server<br/>11 tools · 9 resources · 4 prompts"]
     WEB -->|"REST /api"| API["careercraft.api<br/>FastAPI"]
-    CLI["careercraft CLI<br/>serve · api · doctor · info · parse"] --> MCP
+    CLI["careercraft CLI<br/>serve · api · doctor · info · parse<br/>import-profile · skills-report"] --> MCP
     CLI --> API
 
     MCP --> SVC["careercraft.service.CareerCraftService"]
@@ -273,6 +273,20 @@ installed — which is also what makes the base install viable.
 - **It works without a local model.** The host's model can write rewordings, and
   everything else needs no model.
 - **Tailored versions stay on your machine** and are deleted with the resume.
+
+### Keeping a portfolio's skills honest
+
+If your site keeps its resume as JSON, CareerCraft can read it directly:
+
+```bash
+careercraft import-profile path/to/resume.json   # store it as your latest resume
+careercraft skills-report                        # compare it with your saved and pasted jobs
+```
+
+The report lists skills your bullets show but your skills list does not, and
+skills the jobs ask for that you do not show. It changes nothing: you edit the
+list. Contact details are copied from your last parsed resume, so they can stay
+out of a public file.
 
 ### The agent loop
 
