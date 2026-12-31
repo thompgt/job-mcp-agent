@@ -279,7 +279,7 @@ class JobKeyTerms(Base):
 class TailoringChange(Base):
     """One difference between the original resume and the tailored one."""
 
-    action: Literal["moved", "trimmed"]
+    action: Literal["moved", "trimmed", "added", "respelled"]
     section: str
     entry: str = Field(default="", description="The role or project it belongs to.")
     text: str
@@ -288,12 +288,31 @@ class TailoringChange(Base):
     reason: str
 
 
+class SkillProposal(Base):
+    """A skill the resume shows but does not list. Added only if accepted."""
+
+    skill: str
+    category: str = ""
+    requirement: Requirement
+    evidence: str = Field(description="The line of the resume that shows it.")
+
+
+class SkillsPlan(Base):
+    listed: list[str] = Field(default_factory=list)
+    proposals: list[SkillProposal] = Field(default_factory=list)
+    gaps: list[str] = Field(
+        default_factory=list,
+        description="Asked for but not shown anywhere in the resume. Never added to it.",
+    )
+
+
 class TailoredDraft(Base):
     """A resume fitted to one job. The stored original is never altered."""
 
     resume: ParsedResume
     changes: list[TailoringChange] = Field(default_factory=list)
     key_terms: list[KeyTerm] = Field(default_factory=list)
+    skills: SkillsPlan = Field(default_factory=SkillsPlan)
     coverage_before: float = Field(
         default=0.0, description="Share of what the posting asks for, by weight, 0-1."
     )

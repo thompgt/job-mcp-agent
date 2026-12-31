@@ -95,13 +95,13 @@ listed, and roles stay in date order.
 
 ## Phase 3: skills section
 
-- [ ] Sort each key skill into one of three groups:
+- [x] Sort each key skill into one of three groups:
   - **Listed:** already in the skills section; move it forward.
   - **Evidenced but unlisted:** appears in a bullet; propose adding it and show
     that bullet.
   - **Gap:** not evidenced; report only.
-- [ ] Keep the user's categories. Order categories, then items, by relevance.
-- [ ] Use the posting's spelling only for a true alias.
+- [x] Keep the user's categories. Order categories, then items, by relevance.
+- [x] Use the posting's spelling only for a true alias.
 
 **Done when:** a test shows that a gap skill can never reach the output.
 

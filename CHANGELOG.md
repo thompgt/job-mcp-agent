@@ -18,6 +18,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Resume prioritisation for one job: bullets and projects are ordered by what the
   posting asks for, roles keep their order, and the weakest bullets are trimmed
   to fit a page. Every move and cut is listed with its reason.
+- Skills section tailoring: relevant skills move forward, and skills the resume
+  shows but does not list are proposed with the line that shows them. Skills it
+  does not show are reported as gaps and cannot be added.
 
 ### Fixed
 

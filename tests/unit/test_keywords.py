@@ -136,6 +136,14 @@ def test_quotes_are_exact_excerpts():
         assert term.source_quote in ANALYST
 
 
+def test_a_name_on_its_own_line_is_found():
+    assert levels("Requirements\n- Epic\n- Cerner and Meditech\n") == {
+        "Epic": "required",
+        "Cerner": "required",
+        "Meditech": "required",
+    }
+
+
 def test_nothing_to_find():
     assert extract_key_terms("") == []
 
