@@ -107,16 +107,16 @@ listed, and roles stay in date order.
 
 ## Phase 4: optional rewriting
 
-- [ ] Follow the cover-letter fallback: Ollama if available, otherwise a
+- [x] Follow the cover-letter fallback: Ollama if available, otherwise a
       structured brief for the MCP host's model, otherwise leave the text as is.
       Default to the brief, because the default 1B local model is weak at
       faithful rewriting.
-- [ ] Rewrite one bullet at a time, given only that bullet and its supported key
+- [x] Rewrite one bullet at a time, given only that bullet and its supported key
       terms. Reuse the existing prompt-injection fence for job text.
-- [ ] Add `core/tailoring/verify.py`. Reject a rewrite containing a number,
+- [x] Add `core/tailoring/verify.py`. Reject a rewrite containing a number,
       skill or proper noun that is absent from the source bullet, and fall back
       to the original.
-- [ ] Run rewrites returned by the host model through the same check.
+- [x] Run rewrites returned by the host model through the same check.
 
 The check catches invented facts of those kinds. It cannot catch every
 overstatement ("helped" becoming "led"), so user review remains required.
