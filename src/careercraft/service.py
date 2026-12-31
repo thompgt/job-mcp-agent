@@ -21,17 +21,20 @@ import anyio.to_thread
 from careercraft.adapters.llm import NullProvider, OllamaProvider
 from careercraft.adapters.storage import SqliteStore
 from careercraft.core.jobs import JobicyProvider, JobProvider, JobQuery, MockProvider
+from careercraft.core.jobs.text import html_to_text
 from careercraft.core.letters import generate_letter
 from careercraft.core.matching import DEFAULT_MIN_SCORE, rank_jobs
 from careercraft.core.resume import extract_text, parse_resume_text
 from careercraft.core.resume.extract import LayoutLine
 from careercraft.core.resume.skills import load_extra_terms
+from careercraft.core.tailoring import extract_key_terms
 from careercraft.errors import NotFound, ValidationFailed
 from careercraft.llm import LLMProvider
 from careercraft.logging import get_logger
 from careercraft.models import (
     CoverLetter,
     Job,
+    JobKeyTerms,
     JobSearchResult,
     Length,
     MatchResult,
@@ -43,6 +46,9 @@ from careercraft.models import (
 from careercraft.settings import Settings, get_settings
 
 log = get_logger(__name__)
+
+#: Far longer than any real posting, and short enough to analyse at once.
+MAX_POSTING_CHARS = 50_000
 
 #: Embedding and spaCy work is CPU-bound and torch is not reentrant, so all of
 #: it funnels through one worker slot. Without this, two concurrent match calls
@@ -180,6 +186,61 @@ class CareerCraftService:
                 remedy="Run search_jobs first, or check the id against careercraft://jobs/recent.",
             )
         return job
+
+    async def add_job(
+        self, *, description: str, title: str = "", company: str = "", url: str = ""
+    ) -> Job:
+        """Store a pasted job description, so every feature can use it as a job."""
+        text = self._clean_posting(description)
+        first_line = text.splitlines()[0].strip(" #*-")
+        title = title.strip() or (first_line if len(first_line.split()) <= 10 else "Untitled role")
+        identity = url.strip() or hashlib.sha256(text.encode()).hexdigest()
+        job = Job(
+            id=Job.make_id(title, company, identity),
+            title=title,
+            company=company.strip(),
+            location="",
+            description=text,
+            url=url.strip(),
+            source="pasted",
+        )
+        await self.store.upsert_jobs([job])
+        return job
+
+    async def job_key_terms(
+        self, *, job_id: str | None = None, text: str | None = None, title: str = ""
+    ) -> JobKeyTerms:
+        """What a stored job, or pasted text, asks for. Pasted text is not stored."""
+        if (job_id is None) == (text is None):
+            raise ValidationFailed(
+                "Provide exactly one of job_id or text.",
+                remedy="Pass job_id= for a job from search_jobs, or text= for a pasted one.",
+            )
+        if job_id is not None:
+            job = await self.get_job(job_id)
+            title, company, body = job.title, job.company, job.description[:MAX_POSTING_CHARS]
+        else:
+            company, body = "", self._clean_posting(text or "")
+        terms = await anyio.to_thread.run_sync(
+            lambda: extract_key_terms(
+                body, title=title, company=company, extra_terms=self._extra_skills
+            )
+        )
+        return JobKeyTerms(job_id=job_id, title=title, terms=terms)
+
+    @staticmethod
+    def _clean_posting(raw: str) -> str:
+        if len(raw) > MAX_POSTING_CHARS:
+            raise ValidationFailed(
+                f"The job description is longer than {MAX_POSTING_CHARS:,} characters.",
+                remedy="Paste only the posting itself, without the rest of the page.",
+            )
+        text = html_to_text(raw)
+        if not text:
+            raise ValidationFailed(
+                "The job description is empty.", remedy="Paste the text of the posting."
+            )
+        return text
 
     async def recent_jobs(self, limit: int = 50) -> list[Job]:
         return await self.store.recent_jobs(limit)

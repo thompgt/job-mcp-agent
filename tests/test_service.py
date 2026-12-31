@@ -175,3 +175,40 @@ async def test_stats_reflect_the_work_done(service, resume_text):
 async def test_shutdown_is_safe_to_call_twice(service):
     await service.shutdown()
     await service.shutdown()
+
+
+# --------------------------------------------------------- pasted postings
+
+POSTING = "<h2>Data Engineer</h2><h3>Requirements</h3><ul><li>Python</li><li>Zig</li></ul>"
+
+
+async def test_a_pasted_posting_becomes_a_job(service):
+    job = await service.add_job(description=POSTING, company="Acme")
+    assert (job.title, job.source) == ("Data Engineer", "pasted")
+    assert (await service.get_job(job.id)).description == job.description
+
+    again = await service.add_job(description=POSTING, company="Acme")
+    other = await service.add_job(description=POSTING + "<p>Go</p>", company="Acme")
+    assert again.id == job.id != other.id
+
+
+async def test_key_terms_agree_for_a_stored_and_a_pasted_posting(service):
+    job = await service.add_job(description=POSTING)
+    stored = await service.job_key_terms(job_id=job.id)
+    pasted = await service.job_key_terms(text=POSTING, title="Data Engineer")
+    assert stored.terms == pasted.terms
+    assert {t.term: t.requirement for t in stored.terms}["Python"] == "required"
+
+
+async def test_key_terms_need_exactly_one_source(service):
+    for kwargs in ({}, {"job_id": "x", "text": "y"}):
+        with pytest.raises(ValidationFailed):
+            await service.job_key_terms(**kwargs)
+
+
+@pytest.mark.parametrize(
+    "text", ["", "  \n ", "<p></p>", "x" * 50_001], ids=["empty", "blank", "tags", "long"]
+)
+async def test_an_unusable_posting_is_refused(service, text):
+    with pytest.raises(ValidationFailed):
+        await service.add_job(description=text)
