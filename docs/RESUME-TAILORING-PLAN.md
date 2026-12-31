@@ -77,16 +77,16 @@ preferred terms, including terms outside the vocabulary.
 
 ## Phase 2: description prioritisation
 
-- [ ] Add `core/tailoring/rank.py`. Score each bullet by the weighted key terms
+- [x] Add `core/tailoring/rank.py`. Score each bullet by the weighted key terms
       it evidences, with small boosts for a measurable result and recency. Reuse
       the TF-IDF scorer for similarity.
-- [ ] Reorder **bullets within a role** by score. Keep **roles in date order**,
+- [x] Reorder **bullets within a role** by score. Keep **roles in date order**,
       as recruiters and applicant tracking systems expect.
-- [ ] Reorder **projects** by score, since their order carries no chronology.
-- [ ] Fit a length budget (default one page): trim the weakest bullets first,
+- [x] Reorder **projects** by score, since their order carries no chronology.
+- [x] Fit a length budget (default one page): trim the weakest bullets first,
       keep at least one per role, and list everything trimmed.
-- [ ] Attach a reason to each move, such as "matches required: Kubernetes, SQL".
-- [ ] Report coverage before and after against the **full** resume text. The
+- [x] Attach a reason to each move, such as "matches required: Kubernetes, SQL".
+- [x] Report coverage before and after against the **full** resume text. The
       existing match score reads only two bullets per role, so reordering alone
       would change it.
 

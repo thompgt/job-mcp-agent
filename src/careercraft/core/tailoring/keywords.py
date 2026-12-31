@@ -357,6 +357,11 @@ def _terms(
     return out
 
 
+def neighbour_skills(text: str) -> list[str]:
+    """Short names such as Go, accepted because a known skill is beside them."""
+    return [m.group(1) or m.group(2) for m in _NEIGHBOUR_RE.finditer(text)]
+
+
 def _words(text: str, offset: int = 0) -> list[tuple[str, int, int]]:
     words = []
     for m in _WORD_RE.finditer(text):

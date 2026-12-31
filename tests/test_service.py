@@ -212,3 +212,15 @@ async def test_key_terms_need_exactly_one_source(service):
 async def test_an_unusable_posting_is_refused(service, text):
     with pytest.raises(ValidationFailed):
         await service.add_job(description=text)
+
+
+async def test_tailoring_a_stored_resume(service, resume_text):
+    resume = await service.parse_resume(text=resume_text)
+    job = await service.add_job(description="Requirements\n- Docker\n- Airflow", title="Engineer")
+    draft = await service.tailor_resume(job_id=job.id)
+    assert draft.resume.projects[0].name in {"Transit Delay Forecaster", "Grocery Price Tracker"}
+    assert draft.key_terms and draft.fits
+    assert await service.get_resume(resume.id) == resume
+
+    with pytest.raises(ValidationFailed):
+        await service.tailor_resume(job_id=job.id, pages=0)

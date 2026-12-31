@@ -40,6 +40,7 @@ class ExtractedDocument:
     used_ocr: bool = False
     layout_lines: list[LayoutLine] = field(default_factory=list)
     source_name: str | None = None
+    page_count: int | None = None
 
 
 def _has(module: str) -> bool:
@@ -62,13 +63,14 @@ def extraction_backends() -> dict[str, bool]:
 # ------------------------------------------------------------------ readers
 
 
-def _read_pdf(path: Path) -> str:
+def _read_pdf(path: Path) -> tuple[str, int]:
     if not _has("pypdf"):
         raise DependencyMissing("Reading PDF resumes", "pdf")
     from pypdf import PdfReader
 
     reader = PdfReader(str(path))
-    return "\n".join((page.extract_text() or "") for page in reader.pages)
+    text = "\n".join((page.extract_text() or "") for page in reader.pages)
+    return text, len(reader.pages)
 
 
 def _read_docx(path: Path) -> str:
@@ -161,7 +163,7 @@ def extract_text(path: Path, *, enable_ocr: bool = True, fast: bool = False) -> 
         )
 
     if suffix == ".pdf":
-        text = _read_pdf(path)
+        text, page_count = _read_pdf(path)
         used_ocr = False
         if not fast and enable_ocr and len(text.strip()) < _OCR_TRIGGER_CHARS:
             if extraction_backends()["ocr"]:
@@ -174,7 +176,7 @@ def extract_text(path: Path, *, enable_ocr: bool = True, fast: bool = False) -> 
             elif not text.strip():
                 raise DependencyMissing("Reading this scanned PDF", "ocr")
         layout = [] if fast else _pdf_layout_lines(path)
-        return ExtractedDocument(text, used_ocr, layout, path.name)
+        return ExtractedDocument(text, used_ocr, layout, path.name, page_count)
 
     if suffix in (".docx", ".doc"):
         return ExtractedDocument(_read_docx(path), source_name=path.name)

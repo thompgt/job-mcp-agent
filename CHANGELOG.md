@@ -15,6 +15,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and whether it is required, preferred or only mentioned. Terms outside the
   skill vocabulary are found too. Not yet exposed as a tool or route.
 - Pasted job descriptions can be stored as jobs, and are never pruned.
+- Resume prioritisation for one job: bullets and projects are ordered by what the
+  posting asks for, roles keep their order, and the weakest bullets are trimmed
+  to fit a page. Every move and cut is listed with its reason.
 
 ### Fixed
 
