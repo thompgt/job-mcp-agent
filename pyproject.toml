@@ -125,7 +125,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S", "ASYNC", "TID251"]
+"tests/**" = ["S", "ASYNC", "TID251", "RUF001"]
 "scripts/**" = ["S"]
 # The layering rule below is a rule about the *core*. These are the layers
 # whose entire job is to own one of the banned imports.
@@ -137,6 +137,7 @@ ignore = [
 # and the parser has to match the characters that are actually there.
 "src/careercraft/core/resume/parse.py" = ["RUF001"]
 "src/careercraft/core/resume/extract.py" = ["RUF001"]
+"src/careercraft/core/jobs/text.py" = ["RUF001"]
 
 # The layering rule from docs/MIGRATION-PLAN.md section 3: the domain core
 # must stay free of transport, storage and framework imports so it can be

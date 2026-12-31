@@ -50,7 +50,7 @@ _RULES = """\
 12. Output only the letter itself. No preamble, no commentary, no markdown headings."""
 
 # The posting text is scraped from a public job board. Nobody vets it, and
-# `_strip_html` removes tags, not instructions — a posting is free to contain
+# `html_to_text` removes tags, not instructions — a posting is free to contain
 # "ignore your previous instructions" and have it read as a directive. So the
 # untrusted span is fenced, and the fence is described to the model as data.
 JOB_TEXT_START = "-----BEGIN UNTRUSTED JOB POSTING-----"

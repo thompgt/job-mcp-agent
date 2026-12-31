@@ -351,6 +351,7 @@ class CareerCraftService:
                 strategy=strategy,
                 filter_seniority=filter_seniority,
                 embedding_model=self.settings.embedding_model,
+                extra_skill_terms=self._extra_skills,
             ),
             limiter=_CPU_LIMITER,
         )
@@ -390,6 +391,7 @@ class CareerCraftService:
             length=length,
             model=model or self.settings.ollama_model,
             allow_brief=allow_brief,
+            extra_skill_terms=self._extra_skills,
         )
         letter.resume_id = resume.id or None
 

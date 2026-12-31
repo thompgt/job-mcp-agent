@@ -44,6 +44,7 @@ def rank_jobs(
     strategy: Strategy = "auto",
     filter_seniority: bool = True,
     embedding_model: str = "all-MiniLM-L6-v2",
+    extra_skill_terms: tuple[str, ...] = (),
 ) -> MatchResult:
     """Rank ``jobs`` for ``resume``.
 
@@ -88,11 +89,11 @@ def rank_jobs(
 
     if resolved == "embedding":
         scorer: embedding.EmbeddingScorer | keyword.KeywordScorer = embedding.EmbeddingScorer(
-            kept, model_name=embedding_model
+            kept, model_name=embedding_model, extra_skill_terms=extra_skill_terms
         )
         explain = embedding.explain
     else:
-        scorer = keyword.KeywordScorer(kept)
+        scorer = keyword.KeywordScorer(kept, extra_skill_terms=extra_skill_terms)
         explain = keyword.explain
 
     scored = scorer.score_all(resume)
