@@ -96,7 +96,7 @@ def plan_skills(
     resume: ParsedResume, terms: list[KeyTerm], *, extra_terms: tuple[str, ...] = ()
 ) -> SkillsPlan:
     """Sort what the posting asks for into listed, shown and missing."""
-    items = [item for group in _groups(resume) for item in group.items]
+    items = [item for group in listed_groups(resume) for item in group.items]
     listed: list[str] = []
     proposals: list[SkillProposal] = []
     gaps: list[str] = []
@@ -142,7 +142,7 @@ def tailor_skills(
         )
 
     changes: list[TailoringChange] = []
-    groups = [group.model_copy(deep=True) for group in _groups(resume)]
+    groups = [group.model_copy(deep=True) for group in listed_groups(resume)]
 
     for name in dict.fromkeys(s.lower() for s in accept):
         proposal = offered[name]
@@ -168,7 +168,7 @@ def tailor_skills(
 
     for group in groups:
         for index, item in enumerate(group.items):
-            spelling = _posting_spelling(item, terms)
+            spelling = posting_spelling(item, terms)
             if spelling != item:
                 group.items[index] = spelling
                 changes.append(
@@ -218,7 +218,7 @@ def _shown_name(term: KeyTerm, evidence: str, extra_terms: tuple[str, ...]) -> s
     return term.term
 
 
-def _posting_spelling(item: str, terms: list[KeyTerm]) -> str:
+def posting_spelling(item: str, terms: list[KeyTerm]) -> str:
     names = {n.lower() for n in _SPELLINGS.get(item.lower(), ())}
     for term in terms:
         if term.term.lower() in names and term.wording.lower() != item.lower():
@@ -226,7 +226,7 @@ def _posting_spelling(item: str, terms: list[KeyTerm]) -> str:
     return item
 
 
-def _groups(resume: ParsedResume) -> list[SkillGroup]:
+def listed_groups(resume: ParsedResume) -> list[SkillGroup]:
     if resume.skill_groups:
         return resume.skill_groups
     # No skills section to preserve. ``skills`` was read from the whole resume,
@@ -247,7 +247,7 @@ def _evidence(resume: ParsedResume, term: KeyTerm, extra_terms: tuple[str, ...])
 
 
 def _category(resume: ParsedResume, term: KeyTerm) -> str:
-    categories = [g.category for g in _groups(resume)]
+    categories = [g.category for g in listed_groups(resume)]
     if len(categories) == 1:
         return categories[0]
     for names, hints in _CATEGORY_HINTS:

@@ -89,6 +89,9 @@ class Contacts(Base):
     phone: str | None = None
     linkedin: str | None = None
     github: str | None = None
+    other: list[str] = Field(
+        default_factory=list, description="Anything else in the header, such as a city or website."
+    )
 
 
 class EducationEntry(Base):
@@ -151,6 +154,9 @@ class ParsedResume(Base):
 
     raw_length: int = 0
     sections_detected: list[str] = Field(default_factory=list)
+    section_order: list[str] = Field(
+        default_factory=list, description="The same sections, in the order the resume has them."
+    )
     parse_warnings: list[str] = Field(default_factory=list)
     backend: str = "regex"
     """Which parsing backend produced this: ``regex``, ``spacy``, or
@@ -279,7 +285,7 @@ class JobKeyTerms(Base):
 class TailoringChange(Base):
     """One difference between the original resume and the tailored one."""
 
-    action: Literal["moved", "trimmed", "added", "respelled", "reworded"]
+    action: Literal["moved", "trimmed", "added", "respelled"]
     section: str
     entry: str = Field(default="", description="The role or project it belongs to.")
     text: str
@@ -358,6 +364,90 @@ class TailoredDraft(Base):
     )
     estimated_pages: float = 0.0
     fits: bool = True
+
+
+class TailoringDecision(Base):
+    """One change the user can accept or reject. Rejecting restores the original."""
+
+    id: str
+    kind: Literal["reorder", "trim", "add_skill", "respell", "reword"]
+    section: Literal["experience", "projects", "skills"]
+    entry: str = Field(default="", description="The role, project or skill category.")
+    position: int | None = Field(
+        default=None,
+        description="Which entry of the original section, from 0. Null for the section itself.",
+    )
+    before: list[str] = Field(default_factory=list)
+    after: list[str] = Field(default_factory=list)
+    reason: str
+    accepted: bool = Field(
+        description="Moves and trims start accepted. New wording and new skills start rejected."
+    )
+
+
+class TailoredResume(Base):
+    """A saved version of a resume for one job. The original is never altered."""
+
+    id: str
+    resume_id: str
+    job_id: str
+    job_title: str = ""
+    company: str = ""
+    pages: int | None = 1
+    resume: ParsedResume = Field(description="The original with the accepted decisions applied.")
+    decisions: list[TailoringDecision] = Field(default_factory=list)
+    key_terms: list[KeyTerm] = Field(default_factory=list)
+    shown_terms: list[str] = Field(
+        default_factory=list, description="The key terms this version shows."
+    )
+    gaps: list[str] = Field(
+        default_factory=list, description="Skills asked for that the resume does not show."
+    )
+    coverage_before: float = 0.0
+    coverage_after: float = 0.0
+    estimated_pages: float = 0.0
+    fits: bool = True
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class TailoredSummary(Base):
+    id: str
+    resume_id: str
+    job_id: str
+    job_title: str = ""
+    company: str = ""
+    created_at: datetime
+
+
+class TailoringUpdate(Base):
+    tailored: TailoredResume
+    rewrite_checks: list[RewriteCheck] = Field(
+        default_factory=list,
+        description="One per submitted rewrite. Usable ones are now decisions, not yet accepted.",
+    )
+
+
+class JobFit(Base):
+    """How a resume compares with one posting, before anything is changed."""
+
+    job_id: str
+    title: str = ""
+    company: str = ""
+    coverage: float = Field(description="Share of what the posting asks for, by weight, 0-1.")
+    key_terms: list[KeyTerm] = Field(default_factory=list)
+    shown_terms: list[str] = Field(default_factory=list)
+    skills: SkillsPlan
+    rewrite_brief: RewriteBrief
+
+
+ExportFormat = Literal["markdown", "html", "docx"]
+
+
+class ExportedResume(Base):
+    format: ExportFormat
+    filename: str
+    content: str | None = Field(default=None, description="The document, for text formats.")
+    path: str | None = Field(default=None, description="Where a Word file was saved.")
 
 
 # ------------------------------------------------------------ cover letters

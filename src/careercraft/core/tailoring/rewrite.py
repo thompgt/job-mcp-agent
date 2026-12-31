@@ -13,7 +13,7 @@ import re
 from careercraft.core.tailoring.evidence import supported_terms
 from careercraft.core.tailoring.skills import same_thing
 from careercraft.core.tailoring.verify import new_words, verify_rewrite
-from careercraft.errors import CareerCraftError, ValidationFailed
+from careercraft.errors import CareerCraftError
 from careercraft.llm import ChatMessage, LLMProvider
 from careercraft.logging import get_logger
 from careercraft.models import (
@@ -24,7 +24,6 @@ from careercraft.models import (
     RewriteProposal,
     RewriteResult,
     RewriteTask,
-    TailoringChange,
 )
 
 log = get_logger(__name__)
@@ -136,47 +135,6 @@ def check_rewrites(
             )
         )
     return checks
-
-
-def apply_rewrites(
-    source: ParsedResume,
-    tailored: ParsedResume,
-    proposals: list[RewriteProposal],
-    terms: list[KeyTerm],
-    *,
-    extra_terms: tuple[str, ...] = (),
-) -> tuple[ParsedResume, list[TailoringChange]]:
-    """Put accepted rewrites into ``tailored``, checking each one again.
-
-    They are checked against ``source``. A rewrite of a bullet that has since
-    been trimmed has nothing to replace and is skipped.
-    """
-    checks = check_rewrites(source, proposals, terms, extra_terms=extra_terms)
-    if failed := [c for c in checks if not c.usable]:
-        raise ValidationFailed(
-            f"This rewrite {failed[0].problems[0]}: {failed[0].proposed!r}.",
-            remedy="Check rewrites first and pass only the usable ones.",
-        )
-    replacements = {c.original: c.proposed for c in checks if c.proposed != c.original}
-    result = tailored.model_copy(deep=True)
-    changes = []
-    sections = [
-        *(("experience", role.highlights) for role in result.experience),
-        *(("projects", project.highlights) for project in result.projects),
-    ]
-    for section, bullets in sections:
-        for index, bullet in enumerate(bullets):
-            if bullet in replacements:
-                bullets[index] = replacements[bullet]
-                changes.append(
-                    TailoringChange(
-                        action="reworded",
-                        section=section,
-                        text=replacements[bullet],
-                        reason=f"was: {bullet}",
-                    )
-                )
-    return result, changes
 
 
 def _entries(resume: ParsedResume) -> list[tuple[str, list[str]]]:

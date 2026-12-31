@@ -5,14 +5,13 @@ from __future__ import annotations
 import pytest
 
 from careercraft.core.tailoring import (
-    apply_rewrites,
     check_rewrites,
     extract_key_terms,
     rewrite_bullets,
 )
 from careercraft.core.tailoring.rewrite import rewrite_tasks
 from careercraft.core.tailoring.verify import verify_rewrite
-from careercraft.errors import ProviderError, ValidationFailed
+from careercraft.errors import ProviderError
 from careercraft.models import ExperienceEntry, ParsedResume, RewriteProposal
 
 TERMS = extract_key_terms(
@@ -158,18 +157,3 @@ def test_an_invented_original_is_refused():
     fake = RewriteProposal(original="Led 500 people", proposed="Led 500 people")
     (check,) = check_rewrites(resume(), [fake], TERMS)
     assert not check.usable
-
-
-def test_applying_checks_again():
-    good = RewriteProposal(
-        original=BULLET, proposed="Helped migrate 40% of Excel reports to PostgreSQL with Python"
-    )
-    source = resume()
-    result, changes = apply_rewrites(source, source, [good], TERMS)
-    assert result.experience[0].highlights == [good.proposed, "Filed forms"]
-    assert [(c.action, c.reason) for c in changes] == [("reworded", f"was: {BULLET}")]
-    assert source == resume().model_copy(update={"parsed_at": source.parsed_at})
-
-    bad = RewriteProposal(original=BULLET, proposed="Led 40% of Google")
-    with pytest.raises(ValidationFailed):
-        apply_rewrites(source, source, [bad], TERMS)
