@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
+from fastmcp import Client
 from fastmcp.exceptions import ToolError
+
+from careercraft.mcp.server import build_server
 
 EXPECTED_TOOLS = {
     "search_jobs",
@@ -15,6 +19,10 @@ EXPECTED_TOOLS = {
     "match_jobs",
     "generate_cover_letter",
     "save_job",
+    "analyze_job_fit",
+    "tailor_resume",
+    "apply_tailoring",
+    "export_resume",
 }
 
 
@@ -52,6 +60,7 @@ async def test_prompts_are_registered(client):
     assert {p.name for p in await client.list_prompts()} == {
         "job_search_workflow",
         "tailor_cover_letter",
+        "tailor_resume_workflow",
         "resume_feedback",
     }
 
@@ -89,6 +98,52 @@ async def test_the_full_workflow(client, resume_text):
     # No Ollama in tests, so the brief path is the one exercised.
     assert letter.data.generated_by == "brief"
     assert letter.data.brief.paragraph_plan
+
+
+async def test_tailoring_from_a_pasted_posting_to_an_export(client, resume_text):
+    """Paste, review, accept and export, with no local model."""
+    await client.call_tool("parse_resume", {"text": resume_text})
+    fit = await client.call_tool(
+        "analyze_job_fit",
+        {"job_description": "Requirements\n- Postgres\n- Python\n- Terraform", "title": "Dev"},
+    )
+    assert "Terraform" in fit.data.skills.gaps
+    task = next(t for t in fit.data.rewrite_brief.tasks if "2M rows" in t.original)
+
+    saved = await client.call_tool("tailor_resume", {"job_id": fit.data.job_id})
+    tailored_id = saved.data.id
+    good = {"original": task.original, "proposed": task.original.replace("PostgreSQL", "Postgres")}
+    bad = {"original": task.original, "proposed": "Led 50 engineers using Terraform"}
+    update = await client.call_tool(
+        "apply_tailoring", {"tailored_id": tailored_id, "rewrites": [good, bad]}
+    )
+    assert [c.usable for c in update.data.rewrite_checks] == [True, False]
+    reword = next(d for d in update.data.tailored.decisions if d.kind == "reword")
+
+    await client.call_tool("apply_tailoring", {"tailored_id": tailored_id, "accept": [reword.id]})
+    export = await client.call_tool("export_resume", {"tailored_id": tailored_id})
+    assert "into Postgres" in export.data.content
+    assert "Terraform" not in export.data.content
+
+    listed = await client.read_resource("careercraft://tailored")
+    assert tailored_id in listed[0].text
+
+
+async def test_a_word_export_is_saved_locally_and_refused_over_http(
+    client, settings, service, resume_text
+):
+    pytest.importorskip("docx")
+    await client.call_tool("parse_resume", {"text": resume_text})
+    fit = await client.call_tool("analyze_job_fit", {"job_description": "Requirements\n- Python"})
+    saved = await client.call_tool("tailor_resume", {"job_id": fit.data.job_id})
+    arguments = {"tailored_id": saved.data.id, "format": "docx"}
+    export = await client.call_tool("export_resume", arguments)
+    assert Path(export.data.path).is_relative_to(settings.export_dir)
+
+    remote = build_server(settings.model_copy(update={"transport": "http"}), service=service)
+    async with Client(remote) as other:
+        with pytest.raises(ToolError):
+            await other.call_tool("export_resume", arguments)
 
 
 async def test_match_without_a_resume_id_uses_the_latest(client, resume_text):
