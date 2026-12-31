@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -84,15 +85,23 @@ class SqliteStore:
 
     # ----------------------------------------------------------- plumbing
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path, timeout=10.0)
-        conn.row_factory = sqlite3.Row
-        # WAL lets the API read while the MCP server writes; without it the
-        # two processes serialise on every statement.
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        conn.execute("PRAGMA foreign_keys=ON")
-        return conn
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        """One transaction on its own connection: commit or roll back, then close.
+
+        ``with sqlite3.connect(...)`` only ends the transaction. The connection
+        stays open until it is garbage collected, which Python 3.13 reports as
+        a ``ResourceWarning``.
+        """
+        with closing(sqlite3.connect(self.path, timeout=10.0)) as conn:
+            conn.row_factory = sqlite3.Row
+            # WAL lets the API read while the MCP server writes; without it the
+            # two processes serialise on every statement.
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA foreign_keys=ON")
+            with conn:
+                yield conn
 
     def _migrate_sync(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

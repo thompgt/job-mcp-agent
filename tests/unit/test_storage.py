@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 import anyio
@@ -140,7 +141,7 @@ async def test_stats_counts_each_table(store, resume_text):
 def _age_rows(store: SqliteStore, table: str, column: str, days: int) -> None:
     """Backdate every row so pruning has something old to find."""
     stamp = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-    with sqlite3.connect(store.path) as conn:
+    with closing(sqlite3.connect(store.path)) as conn, conn:
         conn.execute(f"UPDATE {table} SET {column} = ?", (stamp,))
 
 
