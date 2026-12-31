@@ -21,6 +21,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Skills section tailoring: relevant skills move forward, and skills the resume
   shows but does not list are proposed with the line that shows them. Skills it
   does not show are reported as gaps and cannot be added.
+- Bullet rewording towards a job, written by a local model or by the calling model
+  from a brief. Each rewrite is checked in code, and one that adds a figure, skill,
+  name or level of responsibility is rejected. New words are listed for review.
 
 ### Fixed
 

@@ -192,6 +192,11 @@ def tailor_skills(
     return tailored, plan, changes
 
 
+def same_thing(name: str) -> tuple[str, ...]:
+    """Other spellings of exactly ``name``."""
+    return _SPELLINGS.get(name.lower(), ())
+
+
 def preferred_spelling(item: str, term: KeyTerm) -> str:
     """The posting's wording, but only when it is another name for ``item``."""
     names = _SPELLINGS.get(item.lower(), ())

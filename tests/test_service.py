@@ -9,6 +9,7 @@ import pytest
 
 from careercraft.core.matching import DEFAULT_MIN_SCORE
 from careercraft.errors import NotFound, ValidationFailed
+from careercraft.models import RewriteProposal
 
 
 async def test_parse_persists_and_assigns_an_id(service, resume_text):
@@ -240,3 +241,21 @@ async def test_accepting_a_proposed_skill(service):
     assert second.resume.skill_groups[0].items == ["Docker", "Python"]
     with pytest.raises(ValidationFailed):
         await service.tailor_resume(job_id=job.id, accept_skills=("Terraform",))
+
+
+async def test_rewriting_through_a_calling_model(service, resume_text):
+    await service.parse_resume(text=resume_text)
+    job = await service.add_job(description="Requirements\n- Postgres\n- Python", title="Dev")
+    result = await service.rewrite_bullets(job_id=job.id)
+    assert result.brief is not None
+    original = next(t.original for t in result.brief.tasks if "2M rows" in t.original)
+
+    good = RewriteProposal(original=original, proposed=original.replace("PostgreSQL", "Postgres"))
+    bad = RewriteProposal(original=original, proposed=original.replace("2M", "9M"))
+    checks = await service.check_rewrites(job_id=job.id, proposals=[good, bad])
+    assert [c.usable for c in checks] == [True, False]
+
+    draft = await service.tailor_resume(job_id=job.id, rewrites=(good,))
+    assert good.proposed in [h for e in draft.resume.experience for h in e.highlights]
+    with pytest.raises(ValidationFailed):
+        await service.tailor_resume(job_id=job.id, rewrites=(bad,))
