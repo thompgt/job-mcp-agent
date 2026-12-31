@@ -6,6 +6,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `ParsedResume` keeps the summary, certifications, awards, publications,
+  interests, other education lines, and the skills section with its categories,
+  wording and order. These were dropped before.
+
+### Fixed
+
+- Resume bullets without a closing full stop no longer merge, and a short one
+  no longer becomes an employer or a project.
+- Title-first roles, promotions within one employer, and employers with dates on
+  the same line are parsed as written.
+- PDF text on one visual line, such as a title with right-aligned dates, stays
+  together, and bold text is detected.
+- A second experience section is added to the first instead of replacing it, and
+  `C++` is no longer rewritten as `C + +`.
+- SQLite connections are closed after each operation.
+
 ## [0.1.0] — 2026-07-26
 
 First release as a packaged MCP server. This is a rewrite; the tag

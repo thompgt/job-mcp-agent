@@ -108,6 +108,8 @@ def _run_server(tmp_path: Path) -> Run:
     reader.join(TIMEOUT)
 
     proc.stdin.close()
+    # communicate() flushes stdin on POSIX, which raises on a closed pipe.
+    proc.stdin = None
     try:
         _, stderr = proc.communicate(timeout=10)
     except subprocess.TimeoutExpired:  # pragma: no cover

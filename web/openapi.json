@@ -1137,6 +1137,14 @@
             },
             "type": "array",
             "title": "Years"
+          },
+          "details": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Details",
+            "description": "Other lines of this entry, such as the school or courses."
           }
         },
         "additionalProperties": false,
@@ -1709,6 +1717,46 @@
             "type": "array",
             "title": "Projects"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "skill_groups": {
+            "items": {
+              "$ref": "#/components/schemas/SkillGroup"
+            },
+            "type": "array",
+            "title": "Skill Groups",
+            "description": "The skills section as written. ``skills`` is the normalised list."
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Certifications"
+          },
+          "awards": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Awards"
+          },
+          "other_sections": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeSection"
+            },
+            "type": "array",
+            "title": "Other Sections"
+          },
           "raw_length": {
             "type": "integer",
             "title": "Raw Length",
@@ -1811,6 +1859,28 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ProjectEntry"
+      },
+      "ResumeSection": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ResumeSection",
+        "description": "A section with no structure of its own, kept so that nothing is lost."
       },
       "ResumeSummary": {
         "properties": {
@@ -1928,6 +1998,26 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SearchRequest"
+      },
+      "SkillGroup": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SkillGroup",
+        "description": "One line of a skills section, in the candidate's own words and order."
       },
       "ValidationError": {
         "properties": {

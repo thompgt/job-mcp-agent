@@ -162,7 +162,7 @@ show_error_codes = true
 
 [[tool.mypy.overrides]]
 module = [
-  "spacy.*", "fitz", "pypdf.*", "docx.*", "pytesseract.*", "pdf2image.*",
+  "spacy.*", "fitz", "pymupdf", "pypdf.*", "docx.*", "pytesseract.*", "pdf2image.*",
   "sentence_transformers.*", "numpy.*",
 ]
 ignore_missing_imports = true

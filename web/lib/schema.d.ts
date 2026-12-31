@@ -378,6 +378,11 @@ export interface components {
             degree?: string | null;
             /** Years */
             years?: string[];
+            /**
+             * Details
+             * @description Other lines of this entry, such as the school or courses.
+             */
+            details?: string[];
         };
         /** ExperienceEntry */
         ExperienceEntry: {
@@ -686,6 +691,19 @@ export interface components {
             experience?: components["schemas"]["ExperienceEntry"][];
             /** Projects */
             projects?: components["schemas"]["ProjectEntry"][];
+            /** Summary */
+            summary?: string | null;
+            /**
+             * Skill Groups
+             * @description The skills section as written. ``skills`` is the normalised list.
+             */
+            skill_groups?: components["schemas"]["SkillGroup"][];
+            /** Certifications */
+            certifications?: string[];
+            /** Awards */
+            awards?: string[];
+            /** Other Sections */
+            other_sections?: components["schemas"]["ResumeSection"][];
             /**
              * Raw Length
              * @default 0
@@ -728,6 +746,16 @@ export interface components {
             period?: string | null;
             /** Highlights */
             highlights?: string[];
+        };
+        /**
+         * ResumeSection
+         * @description A section with no structure of its own, kept so that nothing is lost.
+         */
+        ResumeSection: {
+            /** Name */
+            name: string;
+            /** Lines */
+            lines?: string[];
         };
         /**
          * ResumeSummary
@@ -800,6 +828,19 @@ export interface components {
              * @default false
              */
             refresh: boolean;
+        };
+        /**
+         * SkillGroup
+         * @description One line of a skills section, in the candidate's own words and order.
+         */
+        SkillGroup: {
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /** Items */
+            items?: string[];
         };
         /** ValidationError */
         ValidationError: {
