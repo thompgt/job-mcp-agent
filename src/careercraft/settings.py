@@ -142,6 +142,10 @@ class Settings(BaseSettings):
     def upload_dir(self) -> Path:
         return self.data_dir / "uploads"
 
+    @property
+    def export_dir(self) -> Path:
+        return self.data_dir / "exports"
+
     def ensure_dirs(self) -> None:
         """Create the data directories. Called once at startup, not on import."""
         self.data_dir.mkdir(parents=True, exist_ok=True)

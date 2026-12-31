@@ -96,7 +96,7 @@ class Statement:
     section: Section = "general"
 
 
-def _heading(line: str) -> Section | None:
+def heading_section(line: str) -> Section | None:
     """The section a heading opens, or ``None`` when the line is not one."""
     text = line.strip(" #*_:").replace("’", "'")
     if not text or len(text.split()) > 8 or text.endswith((".", ",", ";")):
@@ -119,11 +119,11 @@ def read_posting(text: str) -> list[Statement]:
         marked = body != stripped
         head, colon, rest = body.partition(":")
 
-        if colon and not marked and (named := _heading(head)):
+        if colon and not marked and (named := heading_section(head)):
             # "Requirements: Python, SQL" is a heading and its content.
             section = named
             body = rest.strip(" *_")
-        elif not marked and (named := _heading(body)) and not _reads_as_content(body):
+        elif not marked and (named := heading_section(body)) and not _reads_as_content(body):
             section = named
             continue
         if body:

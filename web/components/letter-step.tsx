@@ -11,9 +11,11 @@ import { Alert, Label, Select, Spinner } from "@/components/ui/primitives";
 export function LetterStep({
   jobId,
   resumeId,
+  tailoredId,
 }: {
   jobId: string | null;
   resumeId: string | null;
+  tailoredId: string | null;
 }) {
   const [tone, setTone] = useState<Tone>("professional");
   const [length, setLength] = useState<Length>("medium");
@@ -31,6 +33,7 @@ export function LetterStep({
       const { letter: result } = await api.generateLetter({
         job_id: jobId,
         resume_id: resumeId,
+        tailored_id: tailoredId,
         tone,
         length,
       });
@@ -52,9 +55,9 @@ export function LetterStep({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>3. Draft a cover letter</CardTitle>
+        <CardTitle>4. Draft a cover letter</CardTitle>
         <CardDescription>
-          Grounded in your resume and the posting. It will not claim a skill your resume does not
+          Grounded in {tailoredId ? "your tailored resume" : "your resume"} and the posting. It will not claim a skill your resume does not
           evidence.
         </CardDescription>
       </CardHeader>

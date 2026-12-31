@@ -13,7 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   wording and order. These were dropped before.
 - Key terms from a job description, each with a weight, the line it came from,
   and whether it is required, preferred or only mentioned. Terms outside the
-  skill vocabulary are found too. Not yet exposed as a tool or route.
+  skill vocabulary are found too.
 - Pasted job descriptions can be stored as jobs, and are never pruned.
 - Resume prioritisation for one job: bullets and projects are ordered by what the
   posting asks for, roles keep their order, and the weakest bullets are trimmed
@@ -24,6 +24,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Bullet rewording towards a job, written by a local model or by the calling model
   from a brief. Each rewrite is checked in code, and one that adds a figure, skill,
   name or level of responsibility is rejected. New words are listed for review.
+- Tailored resumes can be saved, reviewed change by change and exported as Markdown,
+  HTML or Word. New MCP tools: `analyze_job_fit`, `tailor_resume`, `apply_tailoring`
+  and `export_resume`, with a `tailor_resume_workflow` prompt and `/api/tailor` routes.
+- A Tailor step in the web UI. Cover letters can use the tailored version.
+- `ParsedResume` keeps the section order and other header details, such as a city.
 
 ### Fixed
 
@@ -40,6 +45,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Skills from `CAREERCRAFT_SKILL_VOCAB_PATH` are recognised in postings, not only
   in resumes.
 - SQLite connections are closed after each operation.
+- Bullets in Word resumes are recognised when Word draws them from a list style.
 
 ## [0.1.0] — 2026-07-26
 

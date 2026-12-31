@@ -55,7 +55,7 @@ def collect(
         Capability(
             name="docx",
             available=backends["docx"],
-            detail="Read Word resumes.",
+            detail="Read Word resumes, and export tailored ones to Word.",
             enable_with=None if backends["docx"] else "pip install 'careercraft-mcp[pdf]'",
         ),
         Capability(
@@ -86,9 +86,17 @@ def collect(
             detail="TF-IDF and skill-overlap ranking. Always available.",
         ),
         Capability(
+            name="resume_tailoring",
+            available=True,
+            detail=(
+                "Fit a resume to one job, with every change reviewed, and export it as "
+                "Markdown or HTML. Always available."
+            ),
+        ),
+        Capability(
             name="llm_cover_letters",
             available=bool(ollama_reachable),
-            detail="Write cover letter prose with a local Ollama model.",
+            detail="Write cover letters and reword resume bullets with a local Ollama model.",
             enable_with=(
                 None
                 if ollama_reachable

@@ -126,21 +126,21 @@ a posting containing injected instructions, are all rejected.
 
 ## Phase 5: storage, export and interfaces
 
-- [ ] Add a `tailored_resumes` table: resume ID, job ID or pasted text, content,
+- [x] Add a `tailored_resumes` table: resume ID, job ID or pasted text, content,
       and changes as `{original, proposed, reason, accepted}`. Include it in the
       delete cascade and in the rule that protects referenced jobs from pruning.
-- [ ] Export Markdown and HTML in the base install and DOCX through
+- [x] Export Markdown and HTML in the base install and DOCX through
       `python-docx`. Use a single column with standard headings and no tables,
       for applicant tracking systems. PDF is printed from the HTML.
-- [ ] Service methods, then thin wrappers:
+- [x] Service methods, then thin wrappers:
   - MCP: `analyze_job_fit`, `tailor_resume`, `apply_tailoring`, `export_resume`,
     and a `tailor_resume_workflow` prompt
   - API: `POST /api/tailor`, `GET` and `PATCH /api/tailor/{id}`,
     `GET /api/tailor/{id}/export`
-- [ ] Web: add a **Tailor** step between Match and Letter, with key-term
+- [x] Web: add a **Tailor** step between Match and Letter, with key-term
       coverage, a before/after view, accept or reject per change, and download.
-- [ ] Let cover letters use the accepted tailored version.
-- [ ] Update the exact tool and prompt lists in `tests/mcp/test_server.py`, the
+- [x] Let cover letters use the accepted tailored version.
+- [x] Update the exact tool and prompt lists in `tests/mcp/test_server.py`, the
       OpenAPI file and generated types, README, CHANGELOG and capabilities.
 
 **Done when:** paste, review, accept and download works end to end in the web UI

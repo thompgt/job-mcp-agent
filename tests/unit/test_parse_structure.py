@@ -259,3 +259,12 @@ def test_pdf_keeps_right_aligned_dates_on_their_line(tmp_path):
     lines = extract_text(path).layout_lines
     assert [ln.text for ln in lines][1] == "Software Engineer   Jun 2024 - Aug 2025"
     assert [ln.bold for ln in lines] == [True, True, False, False]
+
+
+def test_the_rest_of_the_header_and_the_section_order_are_kept():
+    resume = parse_resume_text(
+        "Jane Doe\nLeeds, UK | jane@example.com | https://janedoe.dev | github.com/janedoe\n\n"
+        "SKILLS\nPython\n\nEDUCATION\nState University, B.S. 2021\n"
+    )
+    assert resume.contacts.other == ["Leeds, UK", "https://janedoe.dev"]
+    assert resume.section_order == ["skills", "education"]

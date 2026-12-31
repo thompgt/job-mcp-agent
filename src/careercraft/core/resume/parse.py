@@ -141,6 +141,44 @@ def _extract_contacts(text: str) -> Contacts:
     )
 
 
+def _header_extras(text: str, name: str | None, contacts: Contacts) -> tuple[list[str], str]:
+    """What the lines above the first section say besides the name and contacts.
+
+    Returns short items, such as a city or website, and any longer prose.
+    """
+    lines: list[str] = []
+    for line in text.splitlines():
+        if line.strip(" :-").lower() in ALL_HEADER_VARIANTS:
+            break
+        lines.append(line)
+    else:
+        return [], ""  # no sections, so this is the whole document
+
+    known = [EMAIL_RE, PHONE_RE, LINKEDIN_RE, GITHUB_RE]
+    items: list[str] = []
+    prose: list[str] = []
+    for line in lines:
+        if len(line) > 100 and "|" not in line:
+            prose.append(line.strip())
+            continue
+        for part in re.split(r"\s*[|•·⋄♦]\s*|\s{3,}", line):
+            for rx in known:
+                part = rx.sub("", part)
+            part = re.sub(r"https?://(www\.)?(?=\s|/?$)", "", part).strip(" ,;:/|-–—")
+            if name and part.lower() == name.lower():
+                continue
+            if sum(c.isalnum() for c in part) >= 2 and part.lower() not in (
+                "email",
+                "phone",
+                "linkedin",
+                "github",
+                "mobile",
+                "tel",
+            ):
+                items.append(part)
+    return list(dict.fromkeys(items))[:6], " ".join(prose)
+
+
 def _looks_like_name(line: str) -> bool:
     cleaned = re.sub(r"[^A-Za-z\s\-']", " ", line).strip()
     if not cleaned:
@@ -966,20 +1004,24 @@ def parse_resume_text(
     if backend == "regex" and not name:
         warnings.append("name_not_found_install_nlp_extra")
 
+    contacts = _extract_contacts(clean)
+    contacts.other, intro = _header_extras(clean, name, contacts)
+
     return ParsedResume(
         name=name,
-        contacts=_extract_contacts(clean),
+        contacts=contacts,
         skills=skills,
         education=education,
         experience=experience,
         projects=projects,
-        summary=summary,
+        summary=summary or intro or None,
         skill_groups=_extract_skill_groups(sections.get("skills", "")),
         certifications=_extract_lines(sections.get("certifications", "")),
         awards=_extract_lines(sections.get("awards", "")),
         other_sections=other_sections,
         raw_length=len(clean),
         sections_detected=sorted(sections),
+        section_order=list(sections),
         parse_warnings=warnings,
         backend=backend,
         used_ocr=used_ocr,

@@ -250,3 +250,56 @@ async def test_a_malformed_token_header_is_rejected_not_crashed(token_client):
 async def test_health_stays_open_so_probes_work(token_client):
     async with token_client as c:
         assert (await c.get("/api/health")).status_code == 200
+
+
+# ------------------------------------------------------------- tailoring
+
+
+async def _tailor(client, resume_text):
+    await client.post("/api/resumes/parse", json={"text": resume_text})
+    body = {"job_description": "Requirements\n- Postgres\n- Python", "title": "Dev"}
+    response = await client.post("/api/tailor", json=body)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+async def test_paste_review_accept_and_download(client, resume_text):
+    tailored = await _tailor(client, resume_text)
+    url = f"/api/tailor/{tailored['id']}"
+    assert (await client.get(url)).json() == tailored
+
+    ids = [d["id"] for d in tailored["decisions"]]
+    update = (await client.patch(url, json={"reject": ids})).json()
+    assert not any(d["accepted"] for d in update["tailored"]["decisions"])
+
+    download = await client.get(f"{url}/export", params={"format": "html"})
+    assert "Jane Doe" in download.text
+    assert download.headers["content-disposition"].startswith("attachment;")
+    assert (await client.get(f"{url}/export", params={"format": "exe"})).status_code == 422
+
+    letter = await client.post(
+        "/api/letters", json={"job_id": tailored["job_id"], "tailored_id": tailored["id"]}
+    )
+    assert letter.status_code == 200
+
+    assert (await client.delete(url)).status_code == 204
+    assert (await client.get(url)).status_code == 404
+
+
+async def test_tailoring_needs_exactly_one_job(client, resume_text):
+    await client.post("/api/resumes/parse", json={"text": resume_text})
+    assert (await client.post("/api/tailor", json={})).status_code == 400
+    both = {"job_id": "x", "job_description": "y"}
+    assert (await client.post("/api/tailor", json=both)).status_code == 400
+
+
+async def test_suggesting_rewrites_without_a_model_is_a_clear_error(client, resume_text):
+    tailored = await _tailor(client, resume_text)
+    response = await client.post(f"/api/tailor/{tailored['id']}/rewrites")
+    assert response.status_code == 502
+    assert response.json()["remedy"]
+
+
+async def test_the_browser_may_review_and_name_downloads(client):
+    headers = {"Origin": "http://localhost:3000", "Access-Control-Request-Method": "PATCH"}
+    assert (await client.options("/api/tailor/x", headers=headers)).status_code == 200

@@ -103,15 +103,23 @@ def prioritise(
         changes += _trim(build, roles, projects, pages * per_page)
 
     tailored = build()
-    lines = estimate_lines(tailored)
+    estimated, fits = page_estimate(resume, tailored, pages)
     return TailoredDraft(
         resume=tailored,
         changes=changes,
         coverage_before=coverage(resume, terms, extra_terms=extra_terms),
         coverage_after=coverage(tailored, terms, extra_terms=extra_terms),
-        estimated_pages=round(lines / per_page, 2),
-        fits=pages is None or lines <= pages * per_page,
+        estimated_pages=estimated,
+        fits=fits,
     )
+
+
+def page_estimate(
+    original: ParsedResume, tailored: ParsedResume, pages: int | None
+) -> tuple[float, bool]:
+    """How many pages ``tailored`` takes, and whether that is within ``pages``."""
+    lines, per_page = estimate_lines(tailored), _lines_per_page(original)
+    return round(lines / per_page, 2), pages is None or lines <= pages * per_page
 
 
 def coverage(

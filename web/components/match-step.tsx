@@ -208,7 +208,7 @@ function MatchRow({
 
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={selected ? "default" : "outline"} onClick={onPick}>
-          {selected ? "Selected" : "Write a letter for this"}
+          {selected ? "Selected" : "Apply to this role"}
         </Button>
         {job.url ? (
           <a

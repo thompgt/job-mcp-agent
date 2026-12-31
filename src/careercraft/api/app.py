@@ -91,8 +91,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=resolved.cors_origins,
         allow_credentials=bool(resolved.auth_token),
-        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
+        # The web UI reads a download's filename from here.
+        expose_headers=["Content-Disposition"],
     )
 
     @app.exception_handler(CareerCraftError)
