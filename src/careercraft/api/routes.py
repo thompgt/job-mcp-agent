@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import APIRouter, File, Query, UploadFile, status
+from fastapi import APIRouter, File, Query, Response, UploadFile, status
 
 from careercraft import __version__
 from careercraft.adapters.files import save_upload
@@ -24,16 +24,22 @@ from careercraft.api.schemas import (
     SavedJob,
     SaveJobRequest,
     SearchRequest,
+    TailorPatch,
+    TailorRequest,
 )
 from careercraft.capabilities import collect
+from careercraft.errors import ValidationFailed
 from careercraft.models import (
     Capabilities,
     CoverLetter,
+    ExportFormat,
     Job,
     JobSearchResult,
     MatchResult,
     ParsedResume,
     ResumeSummary,
+    TailoredResume,
+    TailoringUpdate,
 )
 
 router = APIRouter()
@@ -194,6 +200,77 @@ async def match_jobs(body: MatchRequest, service: ServiceDep, _: AuthDep) -> Mat
     )
 
 
+# ------------------------------------------------------------- tailoring
+
+_MEDIA_TYPES: dict[ExportFormat, str] = {
+    "markdown": "text/markdown; charset=utf-8",
+    "html": "text/html; charset=utf-8",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+
+
+@router.post("/tailor", response_model=TailoredResume, tags=["tailoring"])
+async def tailor_resume(body: TailorRequest, service: ServiceDep, _: AuthDep) -> TailoredResume:
+    """Save a version of a resume fitted to a stored or pasted job."""
+    if (body.job_id is None) == (body.job_description is None):
+        raise ValidationFailed(
+            "Provide exactly one of job_id or job_description.",
+            remedy="Pick a job, or paste the text of a posting.",
+        )
+    job_id = body.job_id
+    if job_id is None:
+        job = await service.add_job(
+            description=body.job_description or "", title=body.title, company=body.company
+        )
+        job_id = job.id
+    return await service.tailor_resume(job_id=job_id, resume_id=body.resume_id, pages=body.pages)
+
+
+@router.get("/tailor/{tailored_id}", response_model=TailoredResume, tags=["tailoring"])
+async def get_tailored(tailored_id: str, service: ServiceDep, _: AuthDep) -> TailoredResume:
+    return await service.get_tailored(tailored_id)
+
+
+@router.patch("/tailor/{tailored_id}", response_model=TailoringUpdate, tags=["tailoring"])
+async def update_tailored(
+    tailored_id: str, body: TailorPatch, service: ServiceDep, _: AuthDep
+) -> TailoringUpdate:
+    """Accept or reject decisions, or submit rewordings to be checked."""
+    return await service.update_tailored(
+        tailored_id, accept=body.accept, reject=body.reject, rewrites=body.rewrites
+    )
+
+
+@router.post("/tailor/{tailored_id}/rewrites", response_model=TailoringUpdate, tags=["tailoring"])
+async def suggest_rewrites(tailored_id: str, service: ServiceDep, _: AuthDep) -> TailoringUpdate:
+    """Have the local model reword bullets, for the user to accept or reject."""
+    return await service.suggest_rewrites(tailored_id)
+
+
+@router.delete("/tailor/{tailored_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["tailoring"])
+async def delete_tailored(tailored_id: str, service: ServiceDep, _: AuthDep) -> None:
+    await service.delete_tailored(tailored_id)
+
+
+@router.get("/tailor/{tailored_id}/export", response_class=Response, tags=["tailoring"])
+async def export_tailored(
+    tailored_id: str,
+    service: ServiceDep,
+    _: AuthDep,
+    fmt: Annotated[ExportFormat, Query(alias="format")] = "docx",
+) -> Response:
+    filename, content = await service.export_tailored(tailored_id, fmt)
+    return Response(
+        content,
+        media_type=_MEDIA_TYPES[fmt],
+        headers={
+            # Always a download, so it never runs as a page on this origin.
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 # --------------------------------------------------------------- letters
 
 
@@ -202,6 +279,7 @@ async def generate_letter(body: LetterRequest, service: ServiceDep, _: AuthDep) 
     letter_id, letter = await service.generate_cover_letter(
         job_id=body.job_id,
         resume_id=body.resume_id,
+        tailored_id=body.tailored_id,
         tone=body.tone,
         length=body.length,
         model=body.model,

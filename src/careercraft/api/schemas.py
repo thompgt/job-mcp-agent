@@ -11,7 +11,7 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from careercraft.core.matching import DEFAULT_MIN_SCORE
-from careercraft.models import CoverLetter, Job, Length, Strategy, Tone
+from careercraft.models import CoverLetter, Job, Length, RewriteProposal, Strategy, Tone
 
 
 class Body(BaseModel):
@@ -45,6 +45,9 @@ class MatchRequest(Body):
 class LetterRequest(Body):
     job_id: str
     resume_id: str | None = None
+    tailored_id: str | None = Field(
+        default=None, description="Write from this tailored version instead."
+    )
     tone: Tone = "professional"
     length: Length = "medium"
     model: str | None = None
@@ -55,6 +58,23 @@ class LetterRequest(Body):
             "gets finished prose from the template instead."
         ),
     )
+
+
+class TailorRequest(Body):
+    """Name a stored job, or paste one."""
+
+    job_id: str | None = None
+    job_description: str | None = None
+    title: str = ""
+    company: str = ""
+    resume_id: str | None = None
+    pages: int | None = Field(default=1, ge=1, le=10, description="Null keeps every bullet.")
+
+
+class TailorPatch(Body):
+    accept: list[str] = Field(default_factory=list)
+    reject: list[str] = Field(default_factory=list)
+    rewrites: list[RewriteProposal] = Field(default_factory=list, max_length=50)
 
 
 class SaveJobRequest(Body):
