@@ -27,7 +27,14 @@ from careercraft.core.matching import DEFAULT_MIN_SCORE, rank_jobs
 from careercraft.core.resume import extract_text, parse_resume_text
 from careercraft.core.resume.extract import LayoutLine
 from careercraft.core.resume.skills import load_extra_terms
-from careercraft.core.tailoring import extract_key_terms, prioritise, tailor_skills
+from careercraft.core.tailoring import (
+    apply_rewrites,
+    check_rewrites,
+    extract_key_terms,
+    prioritise,
+    rewrite_bullets,
+    tailor_skills,
+)
 from careercraft.core.tailoring.rank import coverage
 from careercraft.errors import NotFound, ValidationFailed
 from careercraft.llm import LLMProvider
@@ -41,6 +48,9 @@ from careercraft.models import (
     MatchResult,
     ParsedResume,
     ResumeSummary,
+    RewriteCheck,
+    RewriteProposal,
+    RewriteResult,
     Strategy,
     TailoredDraft,
     Tone,
@@ -237,10 +247,12 @@ class CareerCraftService:
         resume_id: str | None = None,
         pages: int | None = 1,
         accept_skills: tuple[str, ...] = (),
+        rewrites: tuple[RewriteProposal, ...] = (),
     ) -> TailoredDraft:
-        """Fit a stored resume to a stored job. Nothing is saved or reworded.
+        """Fit a stored resume to a stored job. Nothing is saved.
 
-        ``accept_skills`` adds skills from an earlier draft's proposals.
+        ``accept_skills`` adds skills from an earlier draft's proposals, and
+        ``rewrites`` replaces bullets with rewordings the user agreed to.
         """
         if pages is not None and pages < 1:
             raise ValidationFailed(
@@ -265,12 +277,40 @@ class CareerCraftService:
                 extra_terms=extra,
             )
             draft.coverage_before = coverage(resume, terms, extra_terms=extra)
-            draft.changes = skill_changes + draft.changes
+            draft.resume, reworded = apply_rewrites(
+                resume, draft.resume, list(rewrites), terms, extra_terms=extra
+            )
+            draft.changes = skill_changes + draft.changes + reworded
             draft.skills = plan
             draft.key_terms = terms
             return draft
 
         return await anyio.to_thread.run_sync(build)
+
+    async def rewrite_bullets(
+        self, *, job_id: str, resume_id: str | None = None, use_local_model: bool = False
+    ) -> RewriteResult:
+        """Reword bullets towards a job, or say which ones a calling model should.
+
+        The local model is opt-in: the default 1B model rewords poorly.
+        """
+        resume = await self.get_resume(resume_id)
+        key_terms = await self.job_key_terms(job_id=job_id)
+        return await rewrite_bullets(
+            resume,
+            key_terms.terms,
+            provider=self.llm if use_local_model else None,
+            model=self.settings.ollama_model,
+            extra_terms=self._extra_skills,
+        )
+
+    async def check_rewrites(
+        self, *, job_id: str, proposals: list[RewriteProposal], resume_id: str | None = None
+    ) -> list[RewriteCheck]:
+        """Check rewordings written elsewhere against the stored resume."""
+        resume = await self.get_resume(resume_id)
+        key_terms = await self.job_key_terms(job_id=job_id)
+        return check_rewrites(resume, proposals, key_terms.terms, extra_terms=self._extra_skills)
 
     @staticmethod
     def _clean_posting(raw: str) -> str:

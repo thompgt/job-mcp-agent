@@ -96,7 +96,7 @@ _BANDS: dict[Requirement, tuple[float, float]] = {
 # --------------------------------------------------------------- phrase words
 
 #: Words that end a phrase: grammar, and the filler postings are made of.
-_FILLER = frozenset(
+FILLER = frozenset(
     """
     a an the and or but if then than that this these those of in on at to for with by from as is
     are was were be been being have has had do does did will would shall should can could may
@@ -389,7 +389,7 @@ def _named_phrases(text: str) -> list[tuple[int, int]]:
 
     for word, start, end in _words(text):
         joined = bool(run) and text[run[-1][2] : start] == " "
-        is_name = word[:1].isupper() and word.lower() not in _FILLER
+        is_name = word[:1].isupper() and word.lower() not in FILLER
         if run and not joined:
             close()
         if is_name or (run and word.isdigit() and len(word) < 4):
@@ -409,7 +409,7 @@ def _described_phrases(text: str) -> list[tuple[int, int]]:
         for item in re.finditer(r"(?:(?!\s(?:and|or)\s)[^,;/])+", tail):
             run: list[tuple[str, int, int]] = []
             for word, start, end in _words(item.group(0), offset + item.start()):
-                if word.lower() in _FILLER:
+                if word.lower() in FILLER:
                     if run:
                         break
                     continue
@@ -420,7 +420,7 @@ def _described_phrases(text: str) -> list[tuple[int, int]]:
     for match in _TRAILING_RE.finditer(text):
         run = []
         for word, start, end in _words(match.group(1), match.start(1)):
-            if word.lower() in _FILLER:
+            if word.lower() in FILLER:
                 run.clear()
             else:
                 run.append((word, start, end))

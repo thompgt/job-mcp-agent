@@ -279,7 +279,7 @@ class JobKeyTerms(Base):
 class TailoringChange(Base):
     """One difference between the original resume and the tailored one."""
 
-    action: Literal["moved", "trimmed", "added", "respelled"]
+    action: Literal["moved", "trimmed", "added", "respelled", "reworded"]
     section: str
     entry: str = Field(default="", description="The role or project it belongs to.")
     text: str
@@ -304,6 +304,43 @@ class SkillsPlan(Base):
         default_factory=list,
         description="Asked for but not shown anywhere in the resume. Never added to it.",
     )
+
+
+class RewriteTask(Base):
+    entry: str = Field(description="The role or project the bullet belongs to.")
+    original: str
+    terms: list[str] = Field(
+        description="Terms the bullet already shows, as the posting puts them."
+    )
+
+
+class RewriteBrief(Base):
+    """Bullets to reword, for a calling model to write."""
+
+    rules: list[str]
+    tasks: list[RewriteTask]
+
+
+class RewriteProposal(Base):
+    original: str = Field(description="The bullet being replaced, copied exactly.")
+    proposed: str
+
+
+class RewriteCheck(Base):
+    original: str
+    proposed: str
+    usable: bool = Field(description="False means keep the original.")
+    problems: list[str] = Field(default_factory=list)
+    new_words: list[str] = Field(
+        default_factory=list,
+        description="Words the original does not have. Show these to the user before applying.",
+    )
+
+
+class RewriteResult(Base):
+    generated_by: Literal["ollama", "brief"]
+    checks: list[RewriteCheck] = Field(default_factory=list)
+    brief: RewriteBrief | None = None
 
 
 class TailoredDraft(Base):
