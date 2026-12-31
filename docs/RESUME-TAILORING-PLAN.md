@@ -153,21 +153,21 @@ CareerCraft project page and deploys on every push to `master`, so use that
 instead of a second site. Changes there go in a separate pull request.
 
 **Workflow and project page** (`src/content/projects/career-craft.md`)
-- [ ] Show the new workflow: parse, match, extract key terms, prioritise, update
+- [x] Show the new workflow: parse, match, extract key terms, prioritise, update
       skills, review, export.
-- [ ] Add a before/after example using a synthetic resume and posting.
-- [ ] Update the stack, tool counts and test counts to the released values.
+- [x] Add a before/after example using a synthetic resume and posting.
+- [x] Update the stack, tool counts and test counts to the released values.
 
 **Skills and resume data** (`src/data/resume.ts`)
-- [ ] Move the data to `resume.json`, imported by `resume.ts`, so CareerCraft
+- [x] Move the data to `resume.json`, imported by `resume.ts`, so CareerCraft
       can read it as a master resume. It already has separate bullets and grouped
       skills, so this avoids PDF parsing errors.
-- [ ] Add `careercraft import-profile resume.json`.
-- [ ] Add `careercraft skills-report`: across saved jobs, list skills that are
+- [x] Add `careercraft import-profile resume.json`.
+- [x] Add `careercraft skills-report`: across saved jobs, list skills that are
       evidenced but missing from the public list, and those in frequent demand
       but not evidenced. The user edits the public list from this report.
-- [ ] In the Pages workflow, validate `resume.json` against a schema before the
-      build, so a malformed edit cannot deploy.
+- [x] Validate `resume.json` in `resume.ts` on every build, so a malformed edit
+      cannot deploy. This needs no extra workflow step and also runs in development.
 
 A live tool on Pages is out of scope. Pages is static, so it would need a hosted
 backend that receives resumes, which breaks rule 5.
