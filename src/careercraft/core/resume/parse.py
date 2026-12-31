@@ -845,7 +845,10 @@ def _extract_leadership(section: str) -> list[ExperienceEntry]:
 
 def _split_items(text: str) -> list[str]:
     """Split on list separators, but not inside brackets."""
-    return [s.strip(" .") for s in re.split(r"[,;|•·](?![^(\[]*[)\]])", text) if s.strip(" .")]
+    items = re.split(r"[,;|•·](?![^(\[]*[)\]])", text)
+    # The last item of "Java, SQL, and Bash" is Bash.
+    cleaned = (re.sub(r"^(?:and|&)\s+", "", item.strip(" .")) for item in items)
+    return [item for item in cleaned if item]
 
 
 def _extract_skill_groups(section: str) -> list[SkillGroup]:

@@ -175,6 +175,11 @@ def test_skill_groups_keep_category_wording_and_order():
     ]
 
 
+def test_the_last_skill_does_not_keep_its_and():
+    resume = parse_resume_text("Jane Doe\n\nSKILLS\nLanguages: Java, SQL, and Bash\n")
+    assert resume.skill_groups[0].items == ["Java", "SQL", "Bash"]
+
+
 def test_skills_one_per_line():
     resume = parse_resume_text("Jane Doe\n\nSKILLS\nPython\nSQL\nDocker\n")
     assert resume.skill_groups[0].items == ["Python", "SQL", "Docker"]

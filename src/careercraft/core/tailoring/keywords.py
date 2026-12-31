@@ -380,8 +380,10 @@ def _named_phrases(text: str) -> list[tuple[int, int]]:
             return
         first = run[0]
         distinctive = any(re.search(r"[A-Z].*[A-Z0-9]|[a-z][A-Z]", w) for w, _, _ in run)
-        # Any sentence starts with a capital, so one there proves nothing.
-        if len(run) > 1 or distinctive or first[1] > 0:
+        # Any sentence starts with a capital, so one there proves nothing,
+        # unless the word is an item of a list: "- Epic" or "Epic, Cerner".
+        listed = re.match(r"\s*(?:[,/]|\.?$|(?:and|or)\b)", text[run[-1][2] :]) is not None
+        if len(run) > 1 or distinctive or first[1] > 0 or listed:
             spans.append((first[1], run[-1][2]))
         run.clear()
 
