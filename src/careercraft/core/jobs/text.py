@@ -14,13 +14,13 @@ from typing import Literal
 
 Section = Literal["general", "required", "preferred", "duties", "about", "ignored"]
 
-_HIDDEN_RE = re.compile(r"<(script|style)\b.*?</\1\s*>", re.I | re.S)
-_LIST_ITEM_RE = re.compile(r"<li\b[^>]*>", re.I)
+_HIDDEN_RE = re.compile(r"<(script|style)\b.*?</\1\s*>?", re.I | re.S)
+_LIST_ITEM_RE = re.compile(r"<li\b[^<>]*>", re.I)
 _BLOCK_RE = re.compile(
-    r"</?(?:p|div|br|ul|ol|li|h[1-6]|tr|table|section|article|header|footer|blockquote|hr)\b[^>]*>",
+    r"</?(?:p|div|br|ul|ol|li|h[1-6]|tr|table|section|article|header|footer|blockquote|hr)\b[^<>]*>",
     re.I,
 )
-_TAG_RE = re.compile(r"<[^>]+>")
+_TAG_RE = re.compile(r"<[^<>]+>")
 
 
 def html_to_text(raw: str) -> str:
@@ -30,7 +30,9 @@ def html_to_text(raw: str) -> str:
     text = raw
     if _BLOCK_RE.search(text):
         # In HTML a source newline is only a space; the tags carry the layout.
-        text = re.sub(r"\s+", " ", _HIDDEN_RE.sub(" ", text))
+        if re.search(r"</(?:script|style)", text, re.I):
+            text = _HIDDEN_RE.sub(" ", text)
+        text = re.sub(r"\s+", " ", text)
         text = _LIST_ITEM_RE.sub("\n- ", text)
         text = _BLOCK_RE.sub("\n", text)
     text = html.unescape(_TAG_RE.sub(" ", text))
