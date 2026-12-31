@@ -54,20 +54,23 @@ three highlights, no detected section is lost, and CI passes.
 
 ## Phase 1: job description key terms
 
-- [ ] Accept a pasted job description as well as a stored `job_id`. Today only
+- [x] Accept a pasted job description as well as a stored `job_id`. Today only
       jobs returned by the search provider can be used.
-- [ ] Keep line breaks when cleaning posting HTML (`core/jobs/jobicy.py`), so
+- [x] Keep line breaks when cleaning posting HTML (`core/jobs/jobicy.py`), so
       requirement headings and lists survive.
-- [ ] Add `core/tailoring/keywords.py`, returning
+- [x] Add `core/tailoring/keywords.py`, returning
       `KeyTerm{term, kind, weight, requirement, source_quote}`:
   - `kind`: skill, tool, domain or responsibility
   - `requirement`: required, preferred or mentioned, from the nearest heading
     and cues such as "must have" and "nice to have"
   - `weight`: requirement level first, then frequency and position
-- [ ] Combine the skill vocabulary with frequent multi-word phrases, so terms
+- [x] Combine the skill vocabulary with frequent multi-word phrases, so terms
       outside the vocabulary (for example "Salesforce CRM") are found.
-- [ ] Use an alias map (`k8s` = Kubernetes, `Postgres` = PostgreSQL), and pass
+- [x] Use an alias map (`k8s` = Kubernetes, `Postgres` = PostgreSQL), and pass
       the user's custom vocabulary to the job side, which currently ignores it.
+
+The service methods are `add_job` and `job_key_terms`. The tools, routes and UI that
+expose them come with phase 5.
 
 **Done when:** labelled synthetic postings give the expected required and
 preferred terms, including terms outside the vocabulary.
