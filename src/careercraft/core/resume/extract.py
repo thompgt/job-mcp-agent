@@ -21,6 +21,9 @@ SUPPORTED_SUFFIXES = frozenset({".pdf", ".docx", ".doc", ".txt", ".md", ".rtf"})
 #: A PDF that yields less than this much text is probably a scan.
 _OCR_TRIGGER_CHARS = 40
 
+#: PyMuPDF span flag for bold. Bit 0 is superscript.
+_BOLD_FLAG = 1 << 4
+
 
 @dataclass(slots=True)
 class LayoutLine:
@@ -50,7 +53,7 @@ def extraction_backends() -> dict[str, bool]:
     """Which readers this install can use. Feeds the capabilities resource."""
     return {
         "pdf": _has("pypdf"),
-        "pdf_layout": _has("fitz"),
+        "pdf_layout": _has("pymupdf") or _has("fitz"),
         "docx": _has("docx"),
         "ocr": _has("pytesseract") and _has("pdf2image"),
     }
@@ -95,14 +98,18 @@ def _pdf_layout_lines(path: Path) -> list[LayoutLine]:
     no colon and no all-caps. Regex header detection misses those entirely, so
     this is what makes section splitting work on real documents.
     """
-    if not _has("fitz"):
+    if _has("pymupdf"):
+        import pymupdf
+    elif _has("fitz"):  # PyMuPDF before 1.24.3
+        import fitz as pymupdf
+    else:
         return []
-    import fitz
 
     lines: list[LayoutLine] = []
-    doc = fitz.open(str(path))
+    doc = pymupdf.open(str(path))
     try:
         for page in doc:
+            baseline: float | None = None
             for block in page.get_text("dict")["blocks"]:
                 for line in block.get("lines", []):
                     spans = line.get("spans", [])
@@ -110,11 +117,19 @@ def _pdf_layout_lines(path: Path) -> list[LayoutLine]:
                     if not text:
                         continue
                     sizes = [s.get("size", 0.0) for s in spans] or [0.0]
+                    bottom = float(line["bbox"][3])
+                    if baseline is not None and abs(bottom - baseline) < 2.0:
+                        # One visual line with a gap in it, such as a title
+                        # with right-aligned dates. The wide gap is kept so a
+                        # parser can still see the columns.
+                        lines[-1].text += f"   {text}"
+                        continue
+                    baseline = bottom
                     lines.append(
                         LayoutLine(
                             text=text,
                             size=sum(sizes) / len(sizes),
-                            bold=any((s.get("flags", 0) & 1) == 1 for s in spans),
+                            bold=any(s.get("flags", 0) & _BOLD_FLAG for s in spans),
                         )
                     )
     finally:
@@ -170,6 +185,6 @@ def extract_text(path: Path, *, enable_ocr: bool = True, fast: bool = False) -> 
 def normalize_text(text: str) -> str:
     """Collapse the whitespace and bullet noise that PDF extraction leaves."""
     clean = text.replace("\r\n", "\n").replace("\r", "\n")
-    clean = re.sub(r"[•‣◦⁃∙]", "•", clean)
+    clean = re.sub(r"[•‣◦⁃∙●○▪■◆➢➤]", "•", clean)
     clean = re.sub(r"[ \t]+", " ", clean)
     return re.sub(r"\n{3,}", "\n\n", clean).strip()

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import difflib
 import re
+from dataclasses import dataclass
 from importlib.util import find_spec
 from typing import Any
 
@@ -23,6 +24,8 @@ from careercraft.models import (
     ExperienceEntry,
     ParsedResume,
     ProjectEntry,
+    ResumeSection,
+    SkillGroup,
 )
 
 # ------------------------------------------------------------------ regexes
@@ -38,11 +41,11 @@ DEGREE_RE = re.compile(
 )
 YEAR_RE = re.compile(r"\b(20\d{2}|19\d{2})\b")
 
-_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?"
 _YEAR = r"(?:19|20)\d{2}"
 _SEP = r"\s*[—\-–]\s*"
 DATE_RANGE_RE = re.compile(
-    rf"(?:{_MONTH}\s+\d{{4}}|{_YEAR}){_SEP}(?:{_MONTH}\s+\d{{4}}|{_YEAR}|Present)",
+    rf"(?:{_MONTH}\s+\d{{4}}|{_YEAR}){_SEP}(?:{_MONTH}\s+\d{{4}}|{_YEAR}|Present|Current|Now)",
     re.I,
 )
 
@@ -57,6 +60,7 @@ SECTION_RE = re.compile(
         skills|technical\s+skills|
         certifications|
         awards|honors|
+        publications|interests|
         extra[-\s]?curricular
     )\s*[:\-]?\s*$""",
     re.X,
@@ -87,6 +91,8 @@ CANONICAL_SECTIONS: dict[str, list[str]] = {
         "volunteering",
     ],
     "awards": ["awards", "honors", "achievements"],
+    "publications": ["publications"],
+    "interests": ["interests", "hobbies"],
 }
 ALL_HEADER_VARIANTS = {
     alias: key for key, aliases in CANONICAL_SECTIONS.items() for alias in [key, *aliases]
@@ -106,7 +112,7 @@ NAME_BLACKLIST = {
     "resume",
 }
 
-BULLET_HEAD = re.compile(r"^[•\-\*•]\s*")
+BULLET_HEAD = re.compile(r"^(?:[•‣◦⁃∙●○▪■◆➢➤·*\-]\s*|[–—]\s+)")
 MONTH_WORD = re.compile(rf"^{_MONTH}$", re.I)
 
 EXPERIENCE_SECTIONS = ("experience", "internship experience")
@@ -255,7 +261,8 @@ def split_sections(text: str) -> dict[str, str]:
     marks: list[tuple[str, int, int]] = []
     for m in SECTION_RE.finditer(full):
         raw = m.group(1).lower()
-        marks.append((_normalize_header_name(raw) or raw, m.start(), m.end()))
+        name = _normalize_header_name(raw) or ALL_HEADER_VARIANTS.get(raw) or raw
+        marks.append((name, m.start(), m.end()))
 
     offset = 0
     for line in lines:
@@ -286,7 +293,9 @@ def split_sections(text: str) -> dict[str, str]:
             continue
         chunk = full[body_start:end].strip("\n").rstrip()
         if chunk:
-            sections[name] = chunk
+            # "Work Experience" and "Experience" are one section, not a
+            # replacement for each other.
+            sections[name] = f"{sections[name]}\n\n{chunk}" if name in sections else chunk
     return sections
 
 
@@ -315,6 +324,10 @@ def split_sections_by_layout(lines: list[LayoutLine]) -> dict[str, str] | None:
             is_caps or is_short or header_words.search(line.text)
         ):
             canonical = _normalize_header_freeform(line.text)
+            if not (line.size >= big or is_caps):
+                # Bold alone also marks job titles and employers, so it has to
+                # be a section name exactly rather than something similar.
+                canonical = ALL_HEADER_VARIANTS.get(line.text.strip(" :-").lower())
             if canonical:
                 headers.append((canonical, idx))
 
@@ -338,19 +351,37 @@ def split_sections_by_layout(lines: list[LayoutLine]) -> dict[str, str] | None:
 # --------------------------------------------------------------- extractors
 
 
+_SCHOOL_RE = re.compile(r"\b(university|college|institute|school|academy)\b", re.I)
+
+
 def _extract_education(section: str) -> list[EducationEntry]:
     rows: list[EducationEntry] = []
+    # A school is often on the line above its degree, so it waits for one.
+    pending: list[str] = []
     for line in section.splitlines():
-        degree = DEGREE_RE.search(line)
-        years = YEAR_RE.findall(line)
+        text = BULLET_HEAD.sub("", line.strip()).strip()
+        if not text:
+            continue
+        degree = DEGREE_RE.search(text)
+        years = YEAR_RE.findall(text)
         if degree or years:
             rows.append(
                 EducationEntry(
-                    text=line.strip(),
+                    text=text,
                     degree=degree.group(0) if degree else None,
                     years=list(years[-2:]),
+                    details=pending,
                 )
             )
+            pending = []
+        elif not rows or _SCHOOL_RE.search(text):
+            pending.append(text)
+        else:
+            rows[-1].details.append(text)
+    if pending and rows:
+        rows[-1].details.extend(pending)
+    elif pending:
+        rows.append(EducationEntry(text=pending[0], details=pending[1:]))
     return rows
 
 
@@ -371,28 +402,123 @@ _LOCATION_RE = re.compile(
 )
 _ROLE_WORDS = re.compile(
     r"(engineer|scientist|tutor|manager|lead|leader|board|analyst|developer|research"
-    r"|intern|specialist|consultant|associate|architect|designer)",
+    r"|intern|specialist|consultant|associate|architect|designer"
+    r"|\b(?:president|director|officer|head|vp|assistant|fellow|captain|founder|programmer"
+    r"|administrator|coordinator|instructor|teacher|volunteer|treasurer|secretary|supervisor"
+    r"|advisor|accountant|technician|representative)\b)",
     re.I,
 )
 
 
-def _reflow(lines: list[str]) -> list[str]:
-    """Rejoin PDF line-wrapping into sentence-like bullets."""
+@dataclass(slots=True)
+class _Line:
+    """A line of a section, and what its layout says about it."""
+
+    text: str
+    bullet: bool = False
+    continues: bool = False
+    """It is the wrapped tail of the bullet above it."""
+
+
+_ANY_DATE_RANGE = re.compile(DATE_RANGE_RE.pattern, re.I)
+
+
+def _section_lines(section: str) -> list[_Line]:
+    """Split a section into lines, keeping where each bullet starts and ends.
+
+    Bullet markers are the most reliable structure a resume has. Without them
+    a bullet that lacks a full stop runs into the next one, and a short bullet
+    looks exactly like an employer.
+    """
+    raw = [ln for ln in section.splitlines() if ln.strip()]
+    if not raw:
+        return []
+    width = max(len(ln.strip()) for ln in raw)
+    first_is_indented = raw[0][:1].isspace()
+
+    out: list[_Line] = []
+    in_bullet = after_blank = marker_pending = False
+    all_lines = section.splitlines()
+    for index, original in enumerate(all_lines):
+        stripped = original.strip()
+        if not stripped:
+            after_blank = True
+            continue
+        text = BULLET_HEAD.sub("", stripped).strip()
+        has_marker = text != stripped
+        text = re.sub(r"\s+", " ", text)
+        if has_marker and not text:
+            # PDF extraction can put the marker on a line of its own.
+            marker_pending = True
+            continue
+        bullet = has_marker or marker_pending
+        marker_pending = False
+        continues = False
+        if bullet:
+            in_bullet = True
+        elif in_bullet:
+            following = next((ln.strip() for ln in all_lines[index + 1 :] if ln.strip()), "")
+            continues = _is_wrapped(
+                text,
+                previous=out[-1].text,
+                following=following,
+                width=width,
+                indented=original[:1].isspace() and not first_is_indented,
+                after_blank=after_blank,
+            )
+            in_bullet = continues
+        out.append(_Line(text, bullet, continues))
+        after_blank = False
+    return out
+
+
+def _is_wrapped(
+    text: str, *, previous: str, following: str, width: int, indented: bool, after_blank: bool
+) -> bool:
+    """Does an unmarked line below a bullet belong to that bullet?"""
+    if not text[0].isupper() and not _ANY_DATE_RANGE.search(text):
+        return True
+    if after_blank or _ANY_DATE_RANGE.search(text):
+        return False
+    if indented:
+        return True
+    if previous.endswith((".", ";", "!", "?")) or len(previous) < 0.75 * width:
+        # The line above ended early, so it was not wrapped.
+        return False
+    # An employer or title is followed by its dates or place; prose is not.
+    return BULLET_HEAD.match(following) is not None or not (
+        _ANY_DATE_RANGE.search(following)
+        or _LOCATION_RE.match(following)
+        or _ROLE_WORDS.search(following)
+    )
+
+
+_COMPANY_SUFFIX = re.compile(r"\b(Inc|Ltd|Co|Corp|LLC|L\.P|S\.A|N\.A)\.$")
+
+
+def _reflow(lines: list[_Line]) -> list[str]:
+    """Rejoin wrapped lines into whole bullets.
+
+    A marker always starts a new one. Only text without markers falls back to
+    guessing from punctuation.
+    """
     ends = re.compile(r"[.;:)\]%]\s*$")
     out: list[str] = []
-    buf: list[str] = []
-
-    def flush() -> None:
-        if buf:
-            merged = re.sub(r"\s{2,}", " ", re.sub(r"\s*\+\s*", " + ", " ".join(buf).strip()))
-            out.append(merged)
-            buf.clear()
-
+    in_bullet = False
     for line in lines:
-        if buf and ends.search(buf[-1]):
-            flush()
-        buf.append(line.strip())
-    flush()
+        text = re.sub(r"\s{2,}", " ", line.text.strip())
+        if not text:
+            continue
+        starts_new = line.bullet or (
+            not line.continues and (in_bullet or not out or bool(ends.search(out[-1])))
+        )
+        if starts_new or not out:
+            out.append(text)
+            in_bullet = line.bullet
+        elif re.search(r"[A-Za-z]-$", out[-1]):
+            out[-1] += text
+        else:
+            out[-1] += f" {text}"
     return [s for s in out if len(s) >= 3]
 
 
@@ -407,7 +533,8 @@ def _extract_experience(section: str) -> list[ExperienceEntry]:
     Real resumes order these three inconsistently, so this walks the lines
     with a small state machine rather than assuming a fixed layout.
     """
-    lines = [BULLET_HEAD.sub("", ln).strip() for ln in section.splitlines() if ln.strip()]
+    parsed_lines = _section_lines(section)
+    lines = [ln.text for ln in parsed_lines]
     entries: list[ExperienceEntry] = []
     current: dict[str, Any] | None = None
 
@@ -421,12 +548,18 @@ def _extract_experience(section: str) -> list[ExperienceEntry]:
         )
 
     def blank() -> dict[str, Any]:
-        return {"organization": "", "title": "", "period": None, "buf": []}
+        return {"organization": "", "title": "", "period": None, "buf": [], "inherited": False}
+
+    def next_heading(index: int) -> str:
+        """The following line, if it could be part of the same heading."""
+        if index + 1 < len(lines) and not parsed_lines[index + 1].bullet:
+            return lines[index + 1]
+        return ""
 
     def flush() -> None:
         nonlocal current
         if current:
-            highlights = _reflow([s for s in current["buf"] if s])
+            highlights = _reflow(current["buf"])
             org = str(current["organization"]).strip()
             title = str(current["title"]).strip()
             if org or title or highlights:
@@ -445,6 +578,13 @@ def _extract_experience(section: str) -> list[ExperienceEntry]:
     i = 0
     while i < len(lines):
         line = lines[i]
+
+        in_entry = current is not None and (current["organization"] or current["title"])
+        if parsed_lines[i].continues or (parsed_lines[i].bullet and in_entry):
+            current = current or blank()
+            current["buf"].append(parsed_lines[i])
+            i += 1
+            continue
 
         if is_header_like(line):
             i += 1
@@ -475,8 +615,24 @@ def _extract_experience(section: str) -> list[ExperienceEntry]:
 
         combined = role_plus_date.match(line)
         if combined:
+            heading = _clean_title(combined.group(1))
+            if not _ROLE_WORDS.search(heading) and _ROLE_WORDS.search(next_heading(i)):
+                # "Acme Corp   2022 - Present", with the title underneath.
+                flush()
+                current = blank()
+                current["organization"] = heading
+                current["period"] = combined.group(2).strip()
+                i += 1
+                continue
+            if current and current["title"] and current["period"]:
+                # A second dated title: a promotion if no employer follows.
+                employer = current["organization"]
+                flush()
+                current = blank()
+                current["organization"] = employer
+                current["inherited"] = True
             current = current or blank()
-            current["title"] = _clean_title(combined.group(1))
+            current["title"] = heading
             current["period"] = combined.group(2).strip()
             i += 1
             continue
@@ -501,15 +657,23 @@ def _extract_experience(section: str) -> list[ExperienceEntry]:
         if (
             company_like.match(line)
             and not line.islower()
-            and not line.endswith((".", "!", "?"))
+            and (not line.endswith((".", "!", "?")) or _COMPANY_SUFFIX.search(line))
             and len(line.split()) <= 7
             and not _VERB_START.match(line)
             and not role_plus_date.search(line)
             and not _ROLE_WORDS.search(line)
         ):
-            flush()
-            current = blank()
+            if not (
+                current
+                and current["title"]
+                and not current["buf"]
+                and (current["inherited"] or not current["organization"])
+            ):
+                flush()
+                current = blank()
+            # Otherwise the title came first and this is its employer.
             current["organization"] = line
+            current["inherited"] = False
             if i + 1 < len(lines) and _LOCATION_RE.match(lines[i + 1]):
                 current["organization"] = f"{line}, {lines[i + 1]}"
                 i += 1
@@ -531,7 +695,7 @@ def _extract_experience(section: str) -> list[ExperienceEntry]:
             if not current["title"]:
                 current["title"] = _clean_title(line)
             else:
-                current["buf"].append(line)
+                current["buf"].append(parsed_lines[i])
             i += 1
             continue
 
@@ -542,7 +706,7 @@ def _extract_experience(section: str) -> list[ExperienceEntry]:
             continue
 
         current = current or blank()
-        current["buf"].append(line)
+        current["buf"].append(parsed_lines[i])
         i += 1
 
     flush()
@@ -557,7 +721,8 @@ _VERB_START = re.compile(
 
 
 def _extract_projects(section: str) -> list[ProjectEntry]:
-    lines = [BULLET_HEAD.sub("", ln).strip() for ln in section.splitlines() if ln.strip()]
+    parsed_lines = _section_lines(section)
+    lines = [ln.text for ln in parsed_lines]
     if not lines:
         return []
 
@@ -570,16 +735,21 @@ def _extract_projects(section: str) -> list[ProjectEntry]:
             return True
         return bool(text[:1].isupper() and not text.endswith(".") and len(text) <= 120)
 
-    blocks: list[list[str]] = []
-    for line in lines:
-        if is_block_header(line) or not blocks:
+    # When headings are unmarked, every marked line is a bullet under one.
+    marked_headings = parsed_lines[0].bullet
+    blocks: list[list[_Line]] = []
+    for line in parsed_lines:
+        under_heading = line.continues or (line.bullet and not marked_headings)
+        if not blocks or (not under_heading and is_block_header(line.text)):
             blocks.append([line])
         else:
             blocks[-1].append(line)
 
     projects: list[ProjectEntry] = []
     for block in blocks:
-        header = block[0].strip()
+        header = block[0].text
+        # The date has its own field, so it does not belong in the name too.
+        header = DATE_RANGE_RE.sub("", header).strip(" -—–|,()") or header
         name, location = header, None
         if "," in header:
             tail = header.rsplit(",", 1)[1].strip()
@@ -587,13 +757,17 @@ def _extract_projects(section: str) -> list[ProjectEntry]:
                 location = tail
                 name = header.rsplit(",", 1)[0].strip()
 
-        date_match = DATE_RANGE_RE.search(header) or (
-            DATE_RANGE_RE.search(block[1]) if len(block) > 1 else None
+        date_match = DATE_RANGE_RE.search(block[0].text) or (
+            DATE_RANGE_RE.search(block[1].text) if len(block) > 1 else None
         )
         role_match = _ROLE_WORDS.search(header)
 
         highlights = _reflow(
-            [s for s in block[1:] if not date_only.match(s) and not _LOCATION_RE.match(s)]
+            [
+                ln
+                for ln in block[1:]
+                if not date_only.match(ln.text) and not _LOCATION_RE.match(ln.text)
+            ]
         )
         if _VERB_START.match(name) and highlights:
             # The "name" is actually the first bullet; the block had no header.
@@ -615,7 +789,8 @@ def _extract_projects(section: str) -> list[ProjectEntry]:
 
 def _extract_leadership(section: str) -> list[ExperienceEntry]:
     """Treat leadership roles as experience — they are, for matching purposes."""
-    lines = [BULLET_HEAD.sub("", ln).strip() for ln in section.splitlines() if ln.strip()]
+    parsed_lines = _section_lines(section)
+    lines = [ln.text for ln in parsed_lines]
     date_only = re.compile(rf"^\s*({DATE_RANGE_RE.pattern})\s*$", re.I)
     role_words = re.compile(r"(executive|president|board|chair|lead|leader|captain|founder)", re.I)
 
@@ -625,7 +800,7 @@ def _extract_leadership(section: str) -> list[ExperienceEntry]:
     def flush() -> None:
         nonlocal current
         if current:
-            highlights = _reflow([s for s in current["buf"] if s])
+            highlights = _reflow(current["buf"])
             org, title = str(current["organization"]).strip(), str(current["title"]).strip()
             if org or title or highlights:
                 entries.append(
@@ -639,6 +814,9 @@ def _extract_leadership(section: str) -> list[ExperienceEntry]:
         current = None
 
     for i, line in enumerate(lines):
+        if current and (parsed_lines[i].bullet or parsed_lines[i].continues):
+            current["buf"].append(parsed_lines[i])
+            continue
         if _looks_like_header(line):
             continue
         if role_words.search(line) and not date_only.match(line):
@@ -660,10 +838,55 @@ def _extract_leadership(section: str) -> list[ExperienceEntry]:
                 current["organization"] = line
             continue
         current = current or {"organization": "", "title": "", "period": None, "buf": []}
-        current["buf"].append(line)
-        _ = i
+        current["buf"].append(parsed_lines[i])
     flush()
     return entries
+
+
+def _split_items(text: str) -> list[str]:
+    """Split on list separators, but not inside brackets."""
+    return [s.strip(" .") for s in re.split(r"[,;|•·](?![^(\[]*[)\]])", text) if s.strip(" .")]
+
+
+def _extract_skill_groups(section: str) -> list[SkillGroup]:
+    """The skills section as written: categories, wording and order intact."""
+    lines = [BULLET_HEAD.sub("", ln.strip()).strip() for ln in section.splitlines()]
+    lines = [ln for ln in lines if ln]
+    if not lines:
+        return []
+    width = max(len(ln) for ln in lines)
+
+    groups: list[tuple[str, str]] = []
+    previous = ""
+    for line in lines:
+        category, colon, rest = line.partition(":")
+        if not colon and (columns := re.match(r"(\S.*?)\s{3,}(\S.*)$", line)):
+            # A category and its items in two columns, as PDF layout keeps them.
+            category, colon, rest = columns.group(1), ":", columns.group(2)
+        if colon and len(category.split()) <= 5 and "," not in category:
+            groups.append((category.strip(), rest.strip()))
+        elif not groups:
+            groups.append(("", line))
+        else:
+            name, items = groups[-1]
+            wrapped = previous.endswith((",", ";", "|", ":")) or len(previous) >= 0.75 * width
+            has_lists = any(sep in section for sep in ",;|")
+            joiner = " " if wrapped and has_lists else ", "
+            groups[-1] = (name, f"{items}{joiner}{line}" if items else line)
+        previous = line
+    return [
+        SkillGroup(category=name, items=_split_items(items))
+        for name, items in groups
+        if _split_items(items)
+    ]
+
+
+def _extract_lines(section: str) -> list[str]:
+    """One item per bullet, or per line where nothing is bulleted."""
+    lines = _section_lines(section)
+    if any(ln.bullet for ln in lines):
+        return _reflow(lines)
+    return [ln.text for ln in lines]
 
 
 # --------------------------------------------------------------- entrypoint
@@ -719,6 +942,13 @@ def parse_resume_text(
         if key in sections:
             projects.extend(_extract_projects(sections[key]))
 
+    summary = " ".join(_extract_lines(sections.get("profile", ""))) or None
+    other_sections = [
+        ResumeSection(name=key, lines=_extract_lines(sections[key]))
+        for key in ("publications", "interests")
+        if key in sections
+    ]
+
     warnings: list[str] = []
     if len(sections) <= 1:
         warnings.append("no_section_headers_detected")
@@ -740,6 +970,11 @@ def parse_resume_text(
         education=education,
         experience=experience,
         projects=projects,
+        summary=summary,
+        skill_groups=_extract_skill_groups(sections.get("skills", "")),
+        certifications=_extract_lines(sections.get("certifications", "")),
+        awards=_extract_lines(sections.get("awards", "")),
+        other_sections=other_sections,
         raw_length=len(clean),
         sections_detected=sorted(sections),
         parse_warnings=warnings,

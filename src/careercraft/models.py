@@ -93,6 +93,10 @@ class EducationEntry(Base):
     text: str
     degree: str | None = None
     years: list[str] = Field(default_factory=list)
+    details: list[str] = Field(
+        default_factory=list,
+        description="Other lines of this entry, such as the school or courses.",
+    )
 
 
 class ExperienceEntry(Base):
@@ -110,6 +114,20 @@ class ProjectEntry(Base):
     highlights: list[str] = Field(default_factory=list)
 
 
+class SkillGroup(Base):
+    """One line of a skills section, in the candidate's own words and order."""
+
+    category: str = ""
+    items: list[str] = Field(default_factory=list)
+
+
+class ResumeSection(Base):
+    """A section with no structure of its own, kept so that nothing is lost."""
+
+    name: str
+    lines: list[str] = Field(default_factory=list)
+
+
 class ParsedResume(Base):
     """The output of resume parsing, and the input to matching."""
 
@@ -120,6 +138,14 @@ class ParsedResume(Base):
     education: list[EducationEntry] = Field(default_factory=list)
     experience: list[ExperienceEntry] = Field(default_factory=list)
     projects: list[ProjectEntry] = Field(default_factory=list)
+    summary: str | None = None
+    skill_groups: list[SkillGroup] = Field(
+        default_factory=list,
+        description="The skills section as written. ``skills`` is the normalised list.",
+    )
+    certifications: list[str] = Field(default_factory=list)
+    awards: list[str] = Field(default_factory=list)
+    other_sections: list[ResumeSection] = Field(default_factory=list)
 
     raw_length: int = 0
     sections_detected: list[str] = Field(default_factory=list)
