@@ -1,7 +1,7 @@
 # CareerCraft
 
 An MCP server that turns a resume into targeted job applications — parsing,
-matching and cover letters, running entirely on your machine.
+matching, resume tailoring and cover letters, running entirely on your machine.
 
 [![CI](https://github.com/thompgt/job-mcp-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/thompgt/job-mcp-agent/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/careercraft-mcp.svg)](https://pypi.org/project/careercraft-mcp/)
@@ -61,7 +61,7 @@ the prose.
 **Protocol and agent integration**
 
 - A [Model Context Protocol](https://modelcontextprotocol.io) server built on
-  **FastMCP 2.x**: 7 tools, 7 resources and 3 prompts, over both `stdio` and
+  **FastMCP 2.x**: 11 tools, 9 resources and 4 prompts, over both `stdio` and
   streamable HTTP transports.
 - Tool schemas derived from Pydantic return types, so `outputSchema` and field
   documentation stay in sync with the code by construction.
@@ -164,7 +164,7 @@ flowchart TB
         WEB["Next.js UI (web/)"]
     end
 
-    CD -->|"JSON-RPC over stdio or HTTP"| MCP["careercraft.mcp.server<br/>7 tools · 7 resources · 3 prompts"]
+    CD -->|"JSON-RPC over stdio or HTTP"| MCP["careercraft.mcp.server<br/>11 tools · 9 resources · 4 prompts"]
     WEB -->|"REST /api"| API["careercraft.api<br/>FastAPI"]
     CLI["careercraft CLI<br/>serve · api · doctor · info · parse"] --> MCP
     CLI --> API
@@ -175,17 +175,19 @@ flowchart TB
     subgraph core["careercraft.core — no transport, no storage, no frameworks"]
         RES["resume/<br/>extract · parse · skills"]
         MATCH["matching/<br/>keyword · embedding · heuristics"]
+        TAILOR["tailoring/<br/>keywords · rank · skills<br/>rewrite · verify · review"]
         LET["letters/<br/>generator · prompts"]
         JOBS["jobs/<br/>jobicy · mock"]
     end
 
     SVC --> RES
     SVC --> MATCH
+    SVC --> TAILOR
     SVC --> LET
     SVC --> JOBS
 
     subgraph adapters["careercraft.adapters"]
-        DB[("SQLite<br/>jobs · resumes · letters<br/>saved_jobs · search_cache")]
+        DB[("SQLite<br/>jobs · resumes · letters<br/>tailored_resumes · saved_jobs · search_cache")]
         LLM["Ollama / Null provider"]
         FILES["files: allow-listed paths,<br/>capped uploads"]
     end
@@ -213,6 +215,8 @@ src/careercraft/
 ├── core/                  pure domain logic — linter-enforced framework-free
 │   ├── resume/            extract (pdf/docx/ocr) · parse (sections) · skills
 │   ├── matching/          keyword (TF-IDF) · embedding · heuristics · service
+│   ├── tailoring/         key terms · ranking · skills · checked rewriting · review
+│   ├── export.py          Markdown, HTML and Word
 │   ├── letters/           generator (ollama → brief → template) · prompts
 │   └── jobs/              base protocol · jobicy · mock
 └── adapters/              storage/sqlite · llm/{ollama,null} · files
@@ -238,6 +242,10 @@ installed — which is also what makes the base install viable.
 | `parse_resume` | Extracts skills, experience, education and contacts from a PDF, Word, text or Markdown resume (`path=` or `text=`). Returns the `id` the other tools take. |
 | `match_jobs` | Ranks postings against a resume, with per-job `matched_skills`, `missing_skills` and a rationale. Fetches a fresh pool itself if given `query=`. |
 | `generate_cover_letter` | Drafts a letter grounded in both documents, or returns a brief. |
+| `analyze_job_fit` | Compares a resume with a stored or pasted posting: key terms, coverage, skills to list, and gaps. |
+| `tailor_resume` | Saves a version fitted to one job, as a list of decisions to accept or reject. The original is never altered. |
+| `apply_tailoring` | Records those answers, and checks rewordings the model wrote. One that adds a claim is refused. |
+| `export_resume` | Exports a tailored version as Markdown, HTML or Word. |
 | `search_jobs` | Fetches remote postings from Jobicy. Cached by query. |
 | `get_job` | One posting in full, including its description. |
 | `list_resumes` | Everything parsed so far, newest first. |
@@ -245,10 +253,26 @@ installed — which is also what makes the base install viable.
 
 **Resources** the model can read directly: `careercraft://capabilities`,
 `careercraft://resumes`, `careercraft://resume/{id}`, `careercraft://jobs/recent`,
-`careercraft://job/{id}`, `careercraft://letters/{id}`, `careercraft://saved`.
+`careercraft://job/{id}`, `careercraft://letters/{id}`, `careercraft://saved`,
+`careercraft://tailored`, `careercraft://tailored/{id}`.
 
 **Prompts**, surfaced by most hosts as slash commands: `job_search_workflow`,
-`tailor_cover_letter`, `resume_feedback`.
+`tailor_cover_letter`, `tailor_resume_workflow`, `resume_feedback`.
+
+### Tailoring a resume
+
+`analyze_job_fit` → `tailor_resume` → review → `apply_tailoring` → `export_resume`
+
+- **Every change is a decision.** Moves, cuts and respellings start accepted. A
+  new skill or new wording starts rejected and waits for you.
+- **Nothing is invented.** A skill can be added only if a line of the resume
+  already shows it. Anything else the job asks for is reported as a gap.
+- **Rewording is checked in code,** whoever wrote it. A rewrite that adds a
+  figure, skill, name or bigger role is refused. The check cannot catch every
+  overstatement, so its new words are listed for you to read.
+- **It works without a local model.** The host's model can write rewordings, and
+  everything else needs no model.
+- **Tailored versions stay on your machine** and are deleted with the resume.
 
 ### The agent loop
 
@@ -322,7 +346,7 @@ Step by step:
    Over HTTP the same errors map to 400/403/404/501/502 with a JSON body.
 
 The HTTP API and the web UI are a second surface over the *same*
-`CareerCraftService`, not a reimplementation — the three-step UI
+`CareerCraftService`, not a reimplementation — the four-step UI
 (resume → match → letter) calls `/api/resumes/upload`, `/api/match` and
 `/api/letters`.
 
