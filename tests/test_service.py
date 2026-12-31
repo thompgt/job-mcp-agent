@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from careercraft.core.matching import DEFAULT_MIN_SCORE
-from careercraft.errors import NotFound, ValidationFailed
+from careercraft.errors import NotFound, ProviderError, ValidationFailed
 from careercraft.models import RewriteProposal
 
 
@@ -218,44 +218,97 @@ async def test_an_unusable_posting_is_refused(service, text):
 async def test_tailoring_a_stored_resume(service, resume_text):
     resume = await service.parse_resume(text=resume_text)
     job = await service.add_job(description="Requirements\n- Docker\n- Airflow", title="Engineer")
-    draft = await service.tailor_resume(job_id=job.id)
-    assert draft.resume.projects[0].name in {"Transit Delay Forecaster", "Grocery Price Tracker"}
-    assert draft.key_terms and draft.fits
+    saved = await service.tailor_resume(job_id=job.id)
+    assert saved.key_terms and saved.fits
+    assert await service.get_tailored(saved.id) == saved
+    assert [t.id for t in await service.list_tailored()] == [saved.id]
     assert await service.get_resume(resume.id) == resume
 
     with pytest.raises(ValidationFailed):
         await service.tailor_resume(job_id=job.id, pages=0)
 
 
-async def test_accepting_a_proposed_skill(service):
-    await service.parse_resume(
-        text="Jane Doe\n\nEXPERIENCE\nAcme Corp\nEngineer   Jan 2022 - Present\n"
-        "- Shipped Docker images\n\nSKILLS\nPython\n"
-    )
-    job = await service.add_job(description="Requirements\n- Docker\n- Terraform", title="Dev")
-    first = await service.tailor_resume(job_id=job.id)
-    assert [p.skill for p in first.skills.proposals] == ["Docker"]
-    assert first.skills.gaps == ["Terraform"]
+DOCKER_RESUME = (
+    "Jane Doe\n\nEXPERIENCE\nAcme Corp\nEngineer   Jan 2022 - Present\n"
+    "- Shipped Docker images\n\nSKILLS\nPython\n"
+)
 
-    second = await service.tailor_resume(job_id=job.id, accept_skills=("Docker",))
+
+async def test_a_proposed_skill_waits_for_the_user(service):
+    await service.parse_resume(text=DOCKER_RESUME)
+    job = await service.add_job(description="Requirements\n- Docker\n- Terraform", title="Dev")
+    fit = await service.analyze_job_fit(job_id=job.id)
+    assert [p.skill for p in fit.skills.proposals] == ["Docker"]
+    assert fit.shown_terms == ["Docker"]
+
+    first = await service.tailor_resume(job_id=job.id)
+    assert first.gaps == ["Terraform"]
+    assert first.resume.skill_groups[0].items == ["Python"]
+    (add,) = [d for d in first.decisions if d.kind == "add_skill"]
+
+    second = (await service.update_tailored(first.id, accept=[add.id])).tailored
     assert second.resume.skill_groups[0].items == ["Docker", "Python"]
+    third = (await service.update_tailored(first.id, reject=[add.id])).tailored
+    assert third.resume == first.resume
+
+    with pytest.raises(NotFound):
+        await service.update_tailored(first.id, accept=["c99"])
     with pytest.raises(ValidationFailed):
-        await service.tailor_resume(job_id=job.id, accept_skills=("Terraform",))
+        await service.update_tailored(first.id, accept=[add.id], reject=[add.id])
 
 
 async def test_rewriting_through_a_calling_model(service, resume_text):
     await service.parse_resume(text=resume_text)
     job = await service.add_job(description="Requirements\n- Postgres\n- Python", title="Dev")
-    result = await service.rewrite_bullets(job_id=job.id)
-    assert result.brief is not None
-    original = next(t.original for t in result.brief.tasks if "2M rows" in t.original)
-
+    fit = await service.analyze_job_fit(job_id=job.id)
+    original = next(t.original for t in fit.rewrite_brief.tasks if "2M rows" in t.original)
     good = RewriteProposal(original=original, proposed=original.replace("PostgreSQL", "Postgres"))
     bad = RewriteProposal(original=original, proposed=original.replace("2M", "9M"))
-    checks = await service.check_rewrites(job_id=job.id, proposals=[good, bad])
-    assert [c.usable for c in checks] == [True, False]
 
-    draft = await service.tailor_resume(job_id=job.id, rewrites=(good,))
-    assert good.proposed in [h for e in draft.resume.experience for h in e.highlights]
+    def bullets(tailored):
+        return [h for e in tailored.resume.experience for h in e.highlights]
+
+    saved = await service.tailor_resume(job_id=job.id)
+    update = await service.update_tailored(saved.id, rewrites=[good, bad])
+    assert [c.usable for c in update.rewrite_checks] == [True, False]
+    assert good.proposed not in bullets(update.tailored), "it waits for the user"
+
+    (reword,) = [d for d in update.tailored.decisions if d.kind == "reword"]
+    done = (await service.update_tailored(saved.id, accept=[reword.id])).tailored
+    assert good.proposed in bullets(done)
+
+
+async def test_suggesting_rewrites_without_a_model_says_so(service, resume_text):
+    await service.parse_resume(text=resume_text)
+    job = await service.add_job(description="Requirements\n- Python", title="Dev")
+    saved = await service.tailor_resume(job_id=job.id)
+    with pytest.raises(ProviderError):
+        await service.suggest_rewrites(saved.id)
+
+
+async def test_deleting_a_resume_deletes_its_tailored_versions_and_files(service):
+    resume = await service.parse_resume(text=DOCKER_RESUME)
+    job = await service.add_job(description="Requirements\n- Docker", title="Dev")
+    saved = await service.tailor_resume(job_id=job.id)
+    path = await service.save_export(saved.id, "markdown")
+    assert "Shipped Docker images" in path.read_text(encoding="utf-8")
+
+    await service.delete_resume(resume.id)
+    assert not path.exists()
+    with pytest.raises(NotFound):
+        await service.get_tailored(saved.id)
+
+
+async def test_a_letter_can_use_the_tailored_version(service):
+    await service.parse_resume(
+        text=DOCKER_RESUME.replace("- Shipped", "- Answered the office phone\n- Shipped")
+    )
+    job = await service.add_job(description="Requirements\n- Docker", title="Dev")
+    saved = await service.tailor_resume(job_id=job.id)
+    _, letter = await service.generate_cover_letter(job_id=job.id, tailored_id=saved.id)
+    assert letter.brief is not None
+    assert "Shipped Docker images" in letter.brief.evidence[0]
+
+    other = await service.add_job(description="Requirements\n- Cooking", title="Chef")
     with pytest.raises(ValidationFailed):
-        await service.tailor_resume(job_id=job.id, rewrites=(bad,))
+        await service.generate_cover_letter(job_id=other.id, tailored_id=saved.id)
