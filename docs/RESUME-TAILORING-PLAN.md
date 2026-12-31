@@ -37,17 +37,17 @@ Cover letters are tailored to a job. Resumes are not.
 
 ## Phase 0: prerequisites
 
-- [ ] Get CI green. The last run fails on `ResourceWarning: unclosed database`
+- [x] Get CI green. The last run fails on `ResourceWarning: unclosed database`
       from SQLite connections, which `filterwarnings = ["error"]` makes fatal.
       Find what leaves them open; do not silence the warning.
-- [ ] Fix bullet parsing in `core/resume/parse.py`. Markers are stripped before
+- [x] Fix bullet parsing in `core/resume/parse.py`. Markers are stripped before
       wrapped lines are rejoined, so bullets without a closing full stop merge
       and a short one can become a fake employer. Keep the marker as a boundary
       in both the experience and project parsers.
-- [ ] Preserve summary, certifications, awards and grouped skills in
+- [x] Preserve summary, certifications, awards and grouped skills in
       `ParsedResume` as optional fields. They are dropped today, so an export
       would lose them.
-- [ ] Add regression fixtures (synthetic only) for each case above.
+- [x] Add regression fixtures (synthetic only) for each case above.
 
 **Done when:** a three-bullet role without full stops parses to one employer and
 three highlights, no detected section is lost, and CI passes.
