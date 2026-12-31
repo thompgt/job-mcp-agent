@@ -237,6 +237,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tailor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tailor Resume
+         * @description Save a version of a resume fitted to a stored or pasted job.
+         */
+        post: operations["tailor_resume_api_tailor_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tailor/{tailored_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tailored */
+        get: operations["get_tailored_api_tailor__tailored_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Tailored */
+        delete: operations["delete_tailored_api_tailor__tailored_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Tailored
+         * @description Accept or reject decisions, or submit rewordings to be checked.
+         */
+        patch: operations["update_tailored_api_tailor__tailored_id__patch"];
+        trace?: never;
+    };
+    "/api/tailor/{tailored_id}/rewrites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Rewrites
+         * @description Have the local model reword bullets, for the user to accept or reject.
+         */
+        post: operations["suggest_rewrites_api_tailor__tailored_id__rewrites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tailor/{tailored_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Tailored */
+        get: operations["export_tailored_api_tailor__tailored_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/letters": {
         parameters: {
             query?: never;
@@ -329,6 +408,11 @@ export interface components {
             linkedin?: string | null;
             /** Github */
             github?: string | null;
+            /**
+             * Other
+             * @description Anything else in the header, such as a city or website.
+             */
+            other?: string[];
         };
         /** CoverLetter */
         CoverLetter: {
@@ -534,6 +618,48 @@ export interface components {
             source: string;
         };
         /**
+         * KeyTerm
+         * @description Something a job description asks for.
+         */
+        KeyTerm: {
+            /**
+             * Term
+             * @description Normalised name, so 'k8s' and 'Kubernetes' are one term.
+             */
+            term: string;
+            /**
+             * Wording
+             * @description As the posting writes it. Can be narrower than ``term``: 'pytest' for 'Testing'. So it is not always a safe replacement.
+             */
+            wording: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "skill" | "tool" | "domain" | "responsibility";
+            /**
+             * Requirement
+             * @enum {string}
+             */
+            requirement: "required" | "preferred" | "mentioned";
+            /**
+             * Weight
+             * @description Importance. Every required term outweighs every preferred one.
+             */
+            weight: number;
+            /**
+             * Count
+             * @default 1
+             */
+            count: number;
+            /**
+             * Source Quote
+             * @description The line of the posting it came from.
+             * @default
+             */
+            source_quote: string;
+        };
+        /**
          * LetterBrief
          * @description What to say, when no language model is available to say it.
          *
@@ -565,6 +691,11 @@ export interface components {
             job_id: string;
             /** Resume Id */
             resume_id?: string | null;
+            /**
+             * Tailored Id
+             * @description Write from this tailored version instead.
+             */
+            tailored_id?: string | null;
             /**
              * Tone
              * @default professional
@@ -711,6 +842,11 @@ export interface components {
             raw_length: number;
             /** Sections Detected */
             sections_detected?: string[];
+            /**
+             * Section Order
+             * @description The same sections, in the order the resume has them.
+             */
+            section_order?: string[];
             /** Parse Warnings */
             parse_warnings?: string[];
             /**
@@ -789,6 +925,35 @@ export interface components {
              */
             parsed_at: string;
         };
+        /** RewriteCheck */
+        RewriteCheck: {
+            /** Original */
+            original: string;
+            /** Proposed */
+            proposed: string;
+            /**
+             * Usable
+             * @description False means keep the original.
+             */
+            usable: boolean;
+            /** Problems */
+            problems?: string[];
+            /**
+             * New Words
+             * @description Words the original does not have. Show these to the user before applying.
+             */
+            new_words?: string[];
+        };
+        /** RewriteProposal */
+        RewriteProposal: {
+            /**
+             * Original
+             * @description The bullet being replaced, copied exactly.
+             */
+            original: string;
+            /** Proposed */
+            proposed: string;
+        };
         /** SaveJobRequest */
         SaveJobRequest: {
             /**
@@ -846,6 +1011,160 @@ export interface components {
             category: string;
             /** Items */
             items?: string[];
+        };
+        /** TailorPatch */
+        TailorPatch: {
+            /** Accept */
+            accept?: string[];
+            /** Reject */
+            reject?: string[];
+            /** Rewrites */
+            rewrites?: components["schemas"]["RewriteProposal"][];
+        };
+        /**
+         * TailorRequest
+         * @description Name a stored job, or paste one.
+         */
+        TailorRequest: {
+            /** Job Id */
+            job_id?: string | null;
+            /** Job Description */
+            job_description?: string | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+            /** Resume Id */
+            resume_id?: string | null;
+            /**
+             * Pages
+             * @description Null keeps every bullet.
+             * @default 1
+             */
+            pages: number | null;
+        };
+        /**
+         * TailoredResume
+         * @description A saved version of a resume for one job. The original is never altered.
+         */
+        TailoredResume: {
+            /** Id */
+            id: string;
+            /** Resume Id */
+            resume_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Job Title
+             * @default
+             */
+            job_title: string;
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+            /**
+             * Pages
+             * @default 1
+             */
+            pages: number | null;
+            /** @description The original with the accepted decisions applied. */
+            resume: components["schemas"]["ParsedResume"];
+            /** Decisions */
+            decisions?: components["schemas"]["TailoringDecision"][];
+            /** Key Terms */
+            key_terms?: components["schemas"]["KeyTerm"][];
+            /**
+             * Shown Terms
+             * @description The key terms this version shows.
+             */
+            shown_terms?: string[];
+            /**
+             * Gaps
+             * @description Skills asked for that the resume does not show.
+             */
+            gaps?: string[];
+            /**
+             * Coverage Before
+             * @default 0
+             */
+            coverage_before: number;
+            /**
+             * Coverage After
+             * @default 0
+             */
+            coverage_after: number;
+            /**
+             * Estimated Pages
+             * @default 0
+             */
+            estimated_pages: number;
+            /**
+             * Fits
+             * @default true
+             */
+            fits: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at?: string;
+        };
+        /**
+         * TailoringDecision
+         * @description One change the user can accept or reject. Rejecting restores the original.
+         */
+        TailoringDecision: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "reorder" | "trim" | "add_skill" | "respell" | "reword";
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "experience" | "projects" | "skills";
+            /**
+             * Entry
+             * @description The role, project or skill category.
+             * @default
+             */
+            entry: string;
+            /**
+             * Position
+             * @description Which entry of the original section, from 0. Null for the section itself.
+             */
+            position?: number | null;
+            /** Before */
+            before?: string[];
+            /** After */
+            after?: string[];
+            /** Reason */
+            reason: string;
+            /**
+             * Accepted
+             * @description Moves and trims start accepted. New wording and new skills start rejected.
+             */
+            accepted: boolean;
+        };
+        /** TailoringUpdate */
+        TailoringUpdate: {
+            tailored: components["schemas"]["TailoredResume"];
+            /**
+             * Rewrite Checks
+             * @description One per submitted rewrite. Usable ones are now decisions, not yet accepted.
+             */
+            rewrite_checks?: components["schemas"]["RewriteCheck"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -1299,6 +1618,208 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MatchResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tailor_resume_api_tailor_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TailorRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailoredResume"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tailored_api_tailor__tailored_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                tailored_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailoredResume"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tailored_api_tailor__tailored_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                tailored_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tailored_api_tailor__tailored_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                tailored_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TailorPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailoringUpdate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_rewrites_api_tailor__tailored_id__rewrites_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                tailored_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailoringUpdate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_tailored_api_tailor__tailored_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "markdown" | "html" | "docx";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                tailored_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

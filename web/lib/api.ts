@@ -20,6 +20,10 @@ export type CoverLetter = Schemas["CoverLetter"];
 export type LetterBrief = Schemas["LetterBrief"];
 export type Capabilities = Schemas["Capabilities"];
 export type Capability = Schemas["Capability"];
+export type TailoredResume = Schemas["TailoredResume"];
+export type TailoringDecision = Schemas["TailoringDecision"];
+export type TailoringUpdate = Schemas["TailoringUpdate"];
+export type ExportFormat = "markdown" | "html" | "docx";
 export type SavedJob = Schemas["SavedJob"];
 export type HealthResponse = Schemas["HealthResponse"];
 
@@ -99,7 +103,7 @@ async function toError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, code, message, remedy);
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function send(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${BASE}${path}`, {
@@ -120,6 +124,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) throw await toError(response);
+  return response;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
@@ -160,9 +169,20 @@ export const api = {
     filter_seniority?: boolean;
   }) => post<MatchResult>("/api/match", body),
 
+  tailor: (body: Partial<Schemas["TailorRequest"]>) => post<TailoredResume>("/api/tailor", body),
+  updateTailored: (id: string, body: { accept?: string[]; reject?: string[] }) =>
+    request<TailoringUpdate>(`/api/tailor/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  suggestRewrites: (id: string) => post<TailoringUpdate>(`/api/tailor/${id}/rewrites`, {}),
+  exportTailored: async (id: string, format: ExportFormat) => {
+    const response = await send(`/api/tailor/${id}/export?format=${format}`);
+    const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "");
+    return { blob: await response.blob(), filename: name?.[1] ?? "resume" };
+  },
+
   generateLetter: (body: {
     job_id: string;
     resume_id?: string | null;
+    tailored_id?: string | null;
     tone?: Tone;
     length?: Length;
   }) => post<{ id: string; letter: CoverLetter }>("/api/letters", body),

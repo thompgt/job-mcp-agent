@@ -753,6 +753,365 @@
         }
       }
     },
+    "/api/tailor": {
+      "post": {
+        "tags": [
+          "tailoring"
+        ],
+        "summary": "Tailor Resume",
+        "description": "Save a version of a resume fitted to a stored or pasted job.",
+        "operationId": "tailor_resume_api_tailor_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TailorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredResume"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailor/{tailored_id}": {
+      "get": {
+        "tags": [
+          "tailoring"
+        ],
+        "summary": "Get Tailored",
+        "operationId": "get_tailored_api_tailor__tailored_id__get",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tailored Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoredResume"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tailoring"
+        ],
+        "summary": "Update Tailored",
+        "description": "Accept or reject decisions, or submit rewordings to be checked.",
+        "operationId": "update_tailored_api_tailor__tailored_id__patch",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tailored Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TailorPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoringUpdate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tailoring"
+        ],
+        "summary": "Delete Tailored",
+        "operationId": "delete_tailored_api_tailor__tailored_id__delete",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tailored Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailor/{tailored_id}/rewrites": {
+      "post": {
+        "tags": [
+          "tailoring"
+        ],
+        "summary": "Suggest Rewrites",
+        "description": "Have the local model reword bullets, for the user to accept or reject.",
+        "operationId": "suggest_rewrites_api_tailor__tailored_id__rewrites_post",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tailored Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailoringUpdate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tailor/{tailored_id}/export": {
+      "get": {
+        "tags": [
+          "tailoring"
+        ],
+        "summary": "Export Tailored",
+        "operationId": "export_tailored_api_tailor__tailored_id__export_get",
+        "parameters": [
+          {
+            "name": "tailored_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tailored Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "markdown",
+                "html",
+                "docx"
+              ],
+              "type": "string",
+              "default": "docx",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/letters": {
       "post": {
         "tags": [
@@ -1010,6 +1369,14 @@
               }
             ],
             "title": "Github"
+          },
+          "other": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Other",
+            "description": "Anything else in the header, such as a city or website."
           }
         },
         "additionalProperties": false,
@@ -1388,6 +1755,68 @@
         ],
         "title": "JobSearchResult"
       },
+      "KeyTerm": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "title": "Term",
+            "description": "Normalised name, so 'k8s' and 'Kubernetes' are one term."
+          },
+          "wording": {
+            "type": "string",
+            "title": "Wording",
+            "description": "As the posting writes it. Can be narrower than ``term``: 'pytest' for 'Testing'. So it is not always a safe replacement."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "skill",
+              "tool",
+              "domain",
+              "responsibility"
+            ],
+            "title": "Kind"
+          },
+          "requirement": {
+            "type": "string",
+            "enum": [
+              "required",
+              "preferred",
+              "mentioned"
+            ],
+            "title": "Requirement"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "description": "Importance. Every required term outweighs every preferred one."
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 1
+          },
+          "source_quote": {
+            "type": "string",
+            "title": "Source Quote",
+            "description": "The line of the posting it came from.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "term",
+          "wording",
+          "kind",
+          "requirement",
+          "weight"
+        ],
+        "title": "KeyTerm",
+        "description": "Something a job description asks for."
+      },
       "LetterBrief": {
         "properties": {
           "company": {
@@ -1466,6 +1895,18 @@
               }
             ],
             "title": "Resume Id"
+          },
+          "tailored_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tailored Id",
+            "description": "Write from this tailored version instead."
           },
           "tone": {
             "type": "string",
@@ -1769,6 +2210,14 @@
             "type": "array",
             "title": "Sections Detected"
           },
+          "section_order": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Section Order",
+            "description": "The same sections, in the order the resume has them."
+          },
           "parse_warnings": {
             "items": {
               "type": "string"
@@ -1947,6 +2396,66 @@
         "title": "ResumeSummary",
         "description": "A row in ``list_resumes`` \u2014 enough to pick one, not the whole document."
       },
+      "RewriteCheck": {
+        "properties": {
+          "original": {
+            "type": "string",
+            "title": "Original"
+          },
+          "proposed": {
+            "type": "string",
+            "title": "Proposed"
+          },
+          "usable": {
+            "type": "boolean",
+            "title": "Usable",
+            "description": "False means keep the original."
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "new_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Words",
+            "description": "Words the original does not have. Show these to the user before applying."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "original",
+          "proposed",
+          "usable"
+        ],
+        "title": "RewriteCheck"
+      },
+      "RewriteProposal": {
+        "properties": {
+          "original": {
+            "type": "string",
+            "title": "Original",
+            "description": "The bullet being replaced, copied exactly."
+          },
+          "proposed": {
+            "type": "string",
+            "title": "Proposed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "original",
+          "proposed"
+        ],
+        "title": "RewriteProposal"
+      },
       "SaveJobRequest": {
         "properties": {
           "note": {
@@ -2030,6 +2539,309 @@
         "type": "object",
         "title": "SkillGroup",
         "description": "One line of a skills section, in the candidate's own words and order."
+      },
+      "TailorPatch": {
+        "properties": {
+          "accept": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Accept"
+          },
+          "reject": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reject"
+          },
+          "rewrites": {
+            "items": {
+              "$ref": "#/components/schemas/RewriteProposal"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Rewrites"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TailorPatch"
+      },
+      "TailorRequest": {
+        "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "job_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Description"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "company": {
+            "type": "string",
+            "title": "Company",
+            "default": ""
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Id"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages",
+            "description": "Null keeps every bullet.",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TailorRequest",
+        "description": "Name a stored job, or paste one."
+      },
+      "TailoredResume": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "resume_id": {
+            "type": "string",
+            "title": "Resume Id"
+          },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "job_title": {
+            "type": "string",
+            "title": "Job Title",
+            "default": ""
+          },
+          "company": {
+            "type": "string",
+            "title": "Company",
+            "default": ""
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages",
+            "default": 1
+          },
+          "resume": {
+            "$ref": "#/components/schemas/ParsedResume",
+            "description": "The original with the accepted decisions applied."
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/TailoringDecision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "key_terms": {
+            "items": {
+              "$ref": "#/components/schemas/KeyTerm"
+            },
+            "type": "array",
+            "title": "Key Terms"
+          },
+          "shown_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shown Terms",
+            "description": "The key terms this version shows."
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps",
+            "description": "Skills asked for that the resume does not show."
+          },
+          "coverage_before": {
+            "type": "number",
+            "title": "Coverage Before",
+            "default": 0.0
+          },
+          "coverage_after": {
+            "type": "number",
+            "title": "Coverage After",
+            "default": 0.0
+          },
+          "estimated_pages": {
+            "type": "number",
+            "title": "Estimated Pages",
+            "default": 0.0
+          },
+          "fits": {
+            "type": "boolean",
+            "title": "Fits",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "resume_id",
+          "job_id",
+          "resume"
+        ],
+        "title": "TailoredResume",
+        "description": "A saved version of a resume for one job. The original is never altered."
+      },
+      "TailoringDecision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reorder",
+              "trim",
+              "add_skill",
+              "respell",
+              "reword"
+            ],
+            "title": "Kind"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "experience",
+              "projects",
+              "skills"
+            ],
+            "title": "Section"
+          },
+          "entry": {
+            "type": "string",
+            "title": "Entry",
+            "description": "The role, project or skill category.",
+            "default": ""
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "description": "Which entry of the original section, from 0. Null for the section itself."
+          },
+          "before": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Before"
+          },
+          "after": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "After"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "description": "Moves and trims start accepted. New wording and new skills start rejected."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "section",
+          "reason",
+          "accepted"
+        ],
+        "title": "TailoringDecision",
+        "description": "One change the user can accept or reject. Rejecting restores the original."
+      },
+      "TailoringUpdate": {
+        "properties": {
+          "tailored": {
+            "$ref": "#/components/schemas/TailoredResume"
+          },
+          "rewrite_checks": {
+            "items": {
+              "$ref": "#/components/schemas/RewriteCheck"
+            },
+            "type": "array",
+            "title": "Rewrite Checks",
+            "description": "One per submitted rewrite. Usable ones are now decisions, not yet accepted."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tailored"
+        ],
+        "title": "TailoringUpdate"
       },
       "ValidationError": {
         "properties": {
