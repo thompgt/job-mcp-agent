@@ -27,7 +27,8 @@ from careercraft.core.matching import DEFAULT_MIN_SCORE, rank_jobs
 from careercraft.core.resume import extract_text, parse_resume_text
 from careercraft.core.resume.extract import LayoutLine
 from careercraft.core.resume.skills import load_extra_terms
-from careercraft.core.tailoring import extract_key_terms, prioritise
+from careercraft.core.tailoring import extract_key_terms, prioritise, tailor_skills
+from careercraft.core.tailoring.rank import coverage
 from careercraft.errors import NotFound, ValidationFailed
 from careercraft.llm import LLMProvider
 from careercraft.logging import get_logger
@@ -235,8 +236,12 @@ class CareerCraftService:
         job_id: str,
         resume_id: str | None = None,
         pages: int | None = 1,
+        accept_skills: tuple[str, ...] = (),
     ) -> TailoredDraft:
-        """Fit a stored resume to a stored job. Nothing is saved or reworded."""
+        """Fit a stored resume to a stored job. Nothing is saved or reworded.
+
+        ``accept_skills`` adds skills from an earlier draft's proposals.
+        """
         if pages is not None and pages < 1:
             raise ValidationFailed(
                 "pages must be at least 1.", remedy="Leave pages empty to keep every bullet."
@@ -244,17 +249,28 @@ class CareerCraftService:
         job = await self.get_job(job_id)
         resume = await self.get_resume(resume_id)
         key_terms = await self.job_key_terms(job_id=job_id)
-        draft = await anyio.to_thread.run_sync(
-            lambda: prioritise(
-                resume,
-                key_terms.terms,
+        terms, extra = key_terms.terms, self._extra_skills
+
+        def build() -> TailoredDraft:
+            # Skills first, from the full resume: a bullet that is trimmed
+            # later still shows that the candidate has the skill.
+            with_skills, plan, skill_changes = tailor_skills(
+                resume, terms, accept=accept_skills, extra_terms=extra
+            )
+            draft = prioritise(
+                with_skills,
+                terms,
                 description=job.description,
                 pages=pages,
-                extra_terms=self._extra_skills,
+                extra_terms=extra,
             )
-        )
-        draft.key_terms = key_terms.terms
-        return draft
+            draft.coverage_before = coverage(resume, terms, extra_terms=extra)
+            draft.changes = skill_changes + draft.changes
+            draft.skills = plan
+            draft.key_terms = terms
+            return draft
+
+        return await anyio.to_thread.run_sync(build)
 
     @staticmethod
     def _clean_posting(raw: str) -> str:

@@ -224,3 +224,19 @@ async def test_tailoring_a_stored_resume(service, resume_text):
 
     with pytest.raises(ValidationFailed):
         await service.tailor_resume(job_id=job.id, pages=0)
+
+
+async def test_accepting_a_proposed_skill(service):
+    await service.parse_resume(
+        text="Jane Doe\n\nEXPERIENCE\nAcme Corp\nEngineer   Jan 2022 - Present\n"
+        "- Shipped Docker images\n\nSKILLS\nPython\n"
+    )
+    job = await service.add_job(description="Requirements\n- Docker\n- Terraform", title="Dev")
+    first = await service.tailor_resume(job_id=job.id)
+    assert [p.skill for p in first.skills.proposals] == ["Docker"]
+    assert first.skills.gaps == ["Terraform"]
+
+    second = await service.tailor_resume(job_id=job.id, accept_skills=("Docker",))
+    assert second.resume.skill_groups[0].items == ["Docker", "Python"]
+    with pytest.raises(ValidationFailed):
+        await service.tailor_resume(job_id=job.id, accept_skills=("Terraform",))
