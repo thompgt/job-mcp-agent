@@ -338,9 +338,9 @@ Step by step:
    strips HTML from descriptions, normalises the payload, and content-addresses
    each posting as `sha256(title|company|url)[:16]` so refetching does not
    duplicate it. A `mock` provider exists for offline work and tests.
-5. **Matching.** Postings the candidate cannot plausibly get — senior titles, a
-   degree they do not hold — are filtered out first, with a note explaining how
-   many went and why (`filter_seniority=false` disables it). The remainder are
+5. **Matching.** Postings the candidate cannot plausibly get — senior titles for
+   someone with under three years of dated work, a degree they do not hold — are
+   filtered out first, with a note explaining how many went and why (`filter_seniority=false` disables it). The remainder are
    scored: strategy `auto` picks embeddings when installed, keyword otherwise,
    and `MatchResult.strategy_used` tells the caller which ran. The keyword
    scorer fits IDF over the postings at hand, so in a batch of data roles the

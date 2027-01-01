@@ -51,6 +51,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Degrees are matched as whole words. "BS Information Systems" no longer reads as
   a master's, and a posting asking for an "information systems degree" no longer
   counts as requiring one.
+- Whether a candidate is early-career depends on years worked, read from each
+  role's dates, not on how many roles are listed. Someone with two long jobs no
+  longer has senior roles filtered out.
 
 ## [0.1.0] — 2026-07-26
 

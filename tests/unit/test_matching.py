@@ -21,7 +21,7 @@ from careercraft.core.matching.heuristics import (
 from careercraft.core.matching.keyword import KeywordScorer
 from careercraft.core.matching.service import rank_jobs
 from careercraft.core.resume.parse import parse_resume_text
-from careercraft.models import EducationEntry, Job, ParsedResume
+from careercraft.models import EducationEntry, ExperienceEntry, Job, ParsedResume
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -159,6 +159,75 @@ def test_recent_graduate_is_junior(resume_text):
 
 def test_principal_engineer_is_not_junior(senior_resume_text):
     assert not candidate_is_junior(parse_resume_text(senior_resume_text), now=NOW)
+
+
+def _history(*roles: tuple[str, str | None], education: str = "B.S. in Economics, 2008"):
+    return ParsedResume(
+        education=[EducationEntry(text=education)] if education else [],
+        experience=[ExperienceEntry(title=title, period=period) for title, period in roles],
+    )
+
+
+@pytest.mark.parametrize(
+    "roles",
+    [
+        [("Data Analyst", "2008 - 2015"), ("Data Engineer", "2015 - Present")],
+        [("Data Engineer", "Jun 2008 – Current")],
+        [("Data Engineer", "06/2008 - 08/2014")],
+        [("Data Engineer", "Since 2008")],
+        [("International Sales Analyst", "2018 - 2020"), ("Internal Auditor", "2020 - 2022")],
+        [("Student Advisor", "2010 - 2020")],  # too long to be a student job
+    ],
+)
+def test_years_worked_outweigh_a_short_list_of_titles(roles):
+    assert not candidate_is_junior(_history(*roles), now=NOW)
+
+
+@pytest.mark.parametrize(
+    "roles",
+    [
+        [],
+        [("Data Analyst", "Mar 2024 - Present")],
+        [("Data Analyst", "2022 - 2024")],
+        [("Analyst", "2023 - 2024"), ("Barista", "2023 - 2024"), ("Tutor", "2023 - 2024")],
+        [("Data Analyst Intern", "Summer 2022"), ("Software Intern", None)],
+        [("Analyst", "2024 - Present"), ("Intern", "2022"), ("Intern", "2021"), ("Intern", "2020")],
+    ],
+)
+def test_little_work_is_junior_however_many_titles(roles):
+    """Overlapping roles count once, and internships not at all."""
+    assert candidate_is_junior(_history(*roles), now=NOW)
+
+
+@pytest.mark.parametrize("period", [None, "", "a while", "2015-19", "2020 - 2010"])
+def test_an_unreadable_period_does_not_make_someone_junior(period):
+    """Hiding senior roles from a senior person is the worse mistake."""
+    assert not candidate_is_junior(_history(("Data Engineer", period)), now=NOW)
+    assert not candidate_is_junior(_history(("Data Engineer", period), education=""), now=NOW)
+    recent = _history(("Data Engineer", period), education="B.S. in Economics, 2025")
+    assert candidate_is_junior(recent, now=NOW)
+
+
+def test_a_new_degree_does_not_erase_an_earlier_career():
+    education = "B.S. in Economics, 2021 - 2025"
+    career = _history(("Data Engineer", "2008 - Present"), education=education)
+    assert not candidate_is_junior(career, now=NOW)
+    student_job = _history(("Barista", "Sep 2021 - Present"), education=education)
+    assert candidate_is_junior(student_job, now=NOW)
+
+
+def test_one_long_job_after_a_masters_is_not_junior():
+    education = "M.S. in Economics, 2008"
+    long = _history(("Analyst", "2008 - 2020"), education=education)
+    assert not candidate_is_junior(long, now=NOW)
+    new = _history(("Analyst", "2025 - Present"), education="M.S. in Economics, 2025")
+    assert candidate_is_junior(new, now=NOW)
+
+
+def test_the_injected_clock_decides_how_long_present_is():
+    resume = _history(("Analyst", "Jan 2024 - Present"))
+    assert candidate_is_junior(resume, now=NOW)
+    assert not candidate_is_junior(resume, now=NOW.replace(year=2028))
 
 
 def test_filter_drops_senior_and_degree_gated_roles(resume_text):
