@@ -332,7 +332,8 @@ Step by step:
    section headers that carry no textual cue; a PDF yielding almost no text
    falls back to OCR when the extra is installed. Skills come from regex over a
    curated vocabulary with alias normalisation, so `Postgres`/`PostgreSQL`/`psql`
-   collapse to one skill. The result is persisted and gets a short id.
+   collapse to one skill, and everyday words such as "excel" or "security" count
+   only where the context shows a skill. The result is persisted and gets a short id.
 4. **Searching.** `search_jobs` hashes the query into a cache key, returns
    cached postings within the TTL (1 hour by default), otherwise calls Jobicy,
    strips HTML from descriptions, normalises the payload, and content-addresses

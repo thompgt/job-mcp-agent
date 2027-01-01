@@ -54,6 +54,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Whether a candidate is early-career depends on years worked, read from each
   role's dates, not on how many roles are listed. Someone with two long jobs no
   longer has senior roles filtered out.
+- "Excel in a fast-paced team", "react quickly", "spark ideas" and "job security"
+  no longer count as skills. Those words need a capital, a list or a telling
+  neighbour, such as "MS Excel" or "information security".
 
 ## [0.1.0] — 2026-07-26
 

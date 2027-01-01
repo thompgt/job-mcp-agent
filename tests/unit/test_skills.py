@@ -7,6 +7,8 @@ English constantly, so most of this file is false-positive regression tests.
 
 from __future__ import annotations
 
+import pytest
+
 from careercraft.core.resume.skills import extract_skills, skill_overlap
 
 
@@ -39,6 +41,56 @@ def test_ambiguous_single_letters_need_delimiters():
 def test_ambiguous_terms_do_fire_in_a_skills_list():
     found = extract_skills("Languages: C, R, Go, Python")
     assert {"C", "R", "Go", "Python"} <= set(found)
+
+
+@pytest.mark.parametrize(
+    "prose",
+    [
+        "You will excel in a fast-paced team and react quickly. We offer job security.",
+        "Excel in a fast-paced team.\n- React quickly to change.\n- Spark innovation.",
+        "People who excel and react well under pressure.",
+        "Use Python and excel at communication.",
+        "You Will Excel Here",
+        "We value stability, security, and growth.",
+        "Job Security and a Social Security contribution.",
+        "Work as a security guard. Ideas that spark joy.",
+    ],
+)
+def test_everyday_words_are_not_skills(prose):
+    assert not {"Excel", "React", "Spark", "Security"} & set(extract_skills(prose))
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Excel", {"Excel"}),
+        ("Security", {"Security"}),
+        ("Built dashboards in Excel for finance.", {"Excel"}),
+        ("MS Excel and ms excel", {"Excel"}),
+        ("Advanced excel skills", {"Excel"}),
+        ("Moved reports from Excel to Postgres.", {"Excel"}),
+        ("Excel, including pivot tables", {"Excel"}),
+        ("React.js front ends", {"React"}),
+        ("Migrated an Angular app to React", {"React"}),
+        ("React developer needed", {"React"}),
+        ("python, react, excel", {"Python", "React", "Excel"}),
+        ("Skills: python, react and excel.", {"Python", "React", "Excel"}),
+        ("experience with react and typescript", {"React", "TypeScript"}),
+        ("figma, excel, notion", {"Excel"}),
+        ("Tools: git, security, spark", {"Git", "Security", "Spark"}),
+        ("react and excel required", {"React", "Excel"}),
+        ("Exported the data to excel", {"Excel"}),
+        ("Hardened the security of our services", {"Security"}),
+        ("Tuned Spark jobs", {"Spark"}),
+        ("apache spark", {"Spark"}),
+        ("Experience in information security", {"Security"}),
+        ("application and network security", {"Security"}),
+        ("Security Engineer", {"Security"}),
+        ("knowledge of security", {"Security"}),
+    ],
+)
+def test_everyday_words_are_skills_in_context(text, expected):
+    assert expected <= set(extract_skills(text))
 
 
 def test_no_substring_matches_inside_longer_words():
