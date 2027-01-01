@@ -1,5 +1,7 @@
 # CareerCraft
 
+## About
+
 An MCP server that turns a resume into targeted job applications — parsing,
 matching, resume tailoring and cover letters, running entirely on your machine.
 
