@@ -156,3 +156,12 @@ def test_hostile_input_is_not_slow(unit):
     start = time.perf_counter()
     extract_key_terms(text)
     assert time.perf_counter() - start < 10
+
+
+def test_everyday_words_are_key_terms_only_when_they_name_a_skill():
+    def names(text: str) -> set[str]:
+        return {t.term for t in extract_key_terms(text)}
+
+    everyday = {"Excel", "React", "Security"}
+    assert not everyday & names("You will excel here and react quickly. We offer job security.")
+    assert {"Python", "React", "Excel"} <= names("Python, react and excel required.")

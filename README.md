@@ -332,15 +332,16 @@ Step by step:
    section headers that carry no textual cue; a PDF yielding almost no text
    falls back to OCR when the extra is installed. Skills come from regex over a
    curated vocabulary with alias normalisation, so `Postgres`/`PostgreSQL`/`psql`
-   collapse to one skill. The result is persisted and gets a short id.
+   collapse to one skill, and everyday words such as "excel" or "security" count
+   only where the context shows a skill. The result is persisted and gets a short id.
 4. **Searching.** `search_jobs` hashes the query into a cache key, returns
    cached postings within the TTL (1 hour by default), otherwise calls Jobicy,
    strips HTML from descriptions, normalises the payload, and content-addresses
    each posting as `sha256(title|company|url)[:16]` so refetching does not
    duplicate it. A `mock` provider exists for offline work and tests.
-5. **Matching.** Postings the candidate cannot plausibly get — senior titles, a
-   degree they do not hold — are filtered out first, with a note explaining how
-   many went and why (`filter_seniority=false` disables it). The remainder are
+5. **Matching.** Postings the candidate cannot plausibly get — senior titles for
+   someone with under three years of dated work, a degree they do not hold — are
+   filtered out first, with a note explaining how many went and why (`filter_seniority=false` disables it). The remainder are
    scored: strategy `auto` picks embeddings when installed, keyword otherwise,
    and `MatchResult.strategy_used` tells the caller which ran. The keyword
    scorer fits IDF over the postings at hand, so in a batch of data roles the

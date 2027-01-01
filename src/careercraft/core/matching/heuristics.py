@@ -49,20 +49,30 @@ _NOT_SENIORITY = (
     "account manager assistant",
 )
 
-_MASTERS_TERMS = (
-    "master's",
-    "masters degree",
-    "master's degree",
-    "ms degree",
-    "m.s.",
-    "m.sc",
-    "msc",
-    "ma degree",
-    "m.eng",
-    "meng",
-    "graduate degree",
+
+def _words(*terms: str) -> re.Pattern[str]:
+    """Match any of ``terms``, each a regex fragment, as whole words.
+
+    Degree abbreviations are short enough to sit inside ordinary words: a
+    plain ``in`` check finds "ms degree" in "Information systems degree".
+    """
+    return re.compile(rf"(?<![A-Za-z0-9])(?:{'|'.join(terms)})(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+#: A dotted abbreviation may carry on, as in "M.S.E." or "B.S.Ed".
+_MASTERS_RE = _words(
+    r"master's",
+    r"masters degrees?",
+    r"ms degrees?",
+    r"m\.s\.\w*",
+    r"m\.sc",
+    r"mscs?",
+    r"ma degrees?",
+    r"m\.eng",
+    r"meng",
+    r"graduate degrees?",
 )
-_PHD_TERMS = ("phd", "ph.d", "doctorate", "doctoral degree")
+_PHD_RE = _words(r"phds?", r"ph\.ds?", r"doctorates?", r"doctoral degrees?")
 
 #: Phrases that turn a stated degree into a preference rather than a gate.
 #: "Master's degree preferred" and "MS or equivalent experience" are not
@@ -86,11 +96,51 @@ _SOFTENERS = (
 
 #: A bachelor's named alongside the higher degree means the higher one is an
 #: alternative, not a floor.
-_BACHELOR_TERMS = ("bachelor", "b.s.", "bs degree", "b.sc", "bsc", "undergraduate degree")
+_BACHELOR_RE = _words(
+    r"bachelors?",
+    r"b\.s\.\w*",
+    r"bs degrees?",
+    r"b\.sc",
+    r"bscs?",
+    r"undergraduate degrees?",
+)
+
+#: What a resume calls each degree. Looser than the posting side, because an
+#: education entry names a degree outright and "MS" there needs no "degree".
+_HELD_DOCTORATE_RE = _words(
+    r"phds?", r"ph\.d", r"doctor", r"doctorate", r"(?:post)?doctoral", r"dphil"
+)
+_HELD_MASTERS_RE = _words(
+    r"m\.sc", r"msc[si]?", r"ms", r"m\.s\.\w*", r"masters?", r"m\.eng", r"meng"
+)
+_HELD_BACHELOR_RE = _words(
+    r"b\.sc", r"bscs?", r"bs", r"b\.s\.\w*", r"b\.eng", r"beng", r"bachelors?"
+)
 
 _SENTENCE_SPLIT = re.compile(r"[.;\n•]")
 
 _YEAR_RE = re.compile(r"(?:19|20)\d{2}")
+
+#: Below this much work outside internships, a candidate is early-career.
+JUNIOR_YEARS = 3
+
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_DATE_RE = re.compile(
+    rf"(?:\b(?P<name>{'|'.join(_MONTHS)})[a-z]*\.?,?\s+|\b(?P<number>0?[1-9]|1[0-2])/)?"
+    r"(?<!\d)(?P<year>(?:19|20)\d{2})(?!\d)",
+    re.IGNORECASE,
+)
+_ONGOING_RE = re.compile(
+    r"\b(?:present|current(?:ly)?|now|today|ongoing|to date|since)\b|[-\u2013\u2014]\s*$",
+    re.IGNORECASE,
+)
+
+#: Words, not substrings: "International Sales" is not an internship.
+_INTERN_RE = re.compile(
+    r"\b(?:interns?|internship|student|research assistant|teaching assistant)\b", re.IGNORECASE
+)
+#: An "intern-like" title held for longer than this was a job.
+_LONGEST_INTERNSHIP_MONTHS = 24
 
 #: Degree ladder used by both the resume side and the posting side.
 UNKNOWN, BACHELOR, MASTER, DOCTORATE = 0, 1, 2, 3
@@ -109,8 +159,8 @@ def job_is_senior(job: Job) -> bool:
     return bool(_SENIOR_RE.search(combined))
 
 
-def _demands_degree(text: str, terms: tuple[str, ...]) -> bool:
-    """Whether ``text`` makes one of ``terms`` a requirement, not a preference.
+def _demands_degree(text: str, degree: re.Pattern[str]) -> bool:
+    """Whether ``text`` makes ``degree`` a requirement, not a preference.
 
     Checked one clause at a time. A posting routinely says "Bachelor's degree
     required; Master's preferred" in a single sentence, and reading the whole
@@ -124,34 +174,33 @@ def _demands_degree(text: str, terms: tuple[str, ...]) -> bool:
         for clause in _SENTENCE_SPLIT.split(statement.text.lower())
     ]
     for clause in clauses:
-        if not any(term in clause for term in terms):
+        if not degree.search(clause):
             continue
         if any(soft in clause for soft in _SOFTENERS):
             continue
-        if any(bachelor in clause for bachelor in _BACHELOR_TERMS):
+        if _BACHELOR_RE.search(clause):
             continue  # named as one option among several
         return True
     return False
 
 
 def job_requires_masters(job: Job) -> bool:
-    return _demands_degree(f"{job.title}.\n{job.description}", _MASTERS_TERMS)
+    return _demands_degree(f"{job.title}.\n{job.description}", _MASTERS_RE)
 
 
 def job_requires_phd(job: Job) -> bool:
-    return _demands_degree(f"{job.title}.\n{job.description}", _PHD_TERMS)
+    return _demands_degree(f"{job.title}.\n{job.description}", _PHD_RE)
 
 
 def highest_degree(resume: ParsedResume) -> int:
     """Infer the candidate's highest degree from the education section."""
 
     def classify(text: str) -> int:
-        lowered = text.lower()
-        if any(k in lowered for k in ("phd", "ph.d", "doctor", "doctoral", "dphil")):
+        if _HELD_DOCTORATE_RE.search(text):
             return DOCTORATE
-        if any(k in lowered for k in ("m.sc", "msc", "ms ", "m.s.", "master", "m.eng", "meng")):
+        if _HELD_MASTERS_RE.search(text):
             return MASTER
-        if any(k in lowered for k in ("b.sc", "bsc", "bs ", "b.s.", "b.eng", "beng", "bachelor")):
+        if _HELD_BACHELOR_RE.search(text):
             return BACHELOR
         return UNKNOWN
 
@@ -169,38 +218,88 @@ def graduation_year(resume: ParsedResume) -> int | None:
     return max(years) if years else None
 
 
+def _months_worked(period: str | None, now: datetime) -> set[int] | None:
+    """The calendar months a role covers, counted from year 0.
+
+    ``None`` means the period is missing or cannot be read, which is not the
+    same as a role that lasted no time.
+    """
+    text = period or ""
+    dates = list(_DATE_RE.finditer(text))
+    if not dates:
+        return None
+    this_month = now.year * 12 + now.month - 1
+
+    def month_of(date: re.Match[str]) -> int | None:
+        if date["name"]:
+            return _MONTHS.index(date["name"].lower())
+        return int(date["number"]) - 1 if date["number"] else None
+
+    first, last = dates[0], dates[-1]
+    start = int(first["year"]) * 12 + (month_of(first) or 0)
+    if _ONGOING_RE.search(text):
+        end = this_month
+    elif len(dates) == 1 and re.search(r"\d", _DATE_RE.sub("", text)):
+        return None  # "2015-19": there is an end date, in a form not read here
+    else:
+        year, month = int(last["year"]), month_of(last)
+        if month is not None:
+            end = year * 12 + month
+        elif year == int(first["year"]):
+            end = year * 12 + 11
+        else:
+            # "2019 - 2021" is two years, not three.
+            end = year * 12 - 1
+        if end < start:
+            return None
+    return set(range(start, min(end, this_month) + 1))
+
+
 def candidate_is_junior(resume: ParsedResume, *, now: datetime | None = None) -> bool:
     """Whether to treat the candidate as early-career.
+
+    Decided by time worked: the months covered by dated roles, with
+    overlapping roles counted once and internships left out.
 
     Deliberately conservative in one direction: any senior-sounding title in
     the work history disqualifies the label outright, because wrongly
     filtering senior roles out of a senior person's results is far more
-    damaging than leaving a few senior roles in a graduate's.
+    damaging than leaving a few senior roles in a graduate's. For the same
+    reason a job whose dates cannot be read is assumed to be a long one,
+    unless the candidate has only just graduated.
     """
     titles = " ".join(entry.title for entry in resume.experience)
     if _SENIOR_RE.search(titles):
         return False
 
-    degree = highest_degree(resume)
-    if degree >= MASTER:
+    if highest_degree(resume) >= MASTER and len(resume.experience) > 1:
         # A master's or doctorate still counts as junior only if there is
         # essentially no work history behind it.
-        return len(resume.experience) <= 1
+        return False
 
-    current_year = (now or datetime.now(timezone.utc)).year
+    now = now or datetime.now(timezone.utc)
     year = graduation_year(resume)
-    recently_graduated = year is not None and year >= current_year - 2
-    still_studying = year is None and bool(resume.education)
+    recently_graduated = year is not None and year >= now.year - 2
 
-    title_list = [entry.title.lower() for entry in resume.experience]
-    intern_like = sum(
-        any(k in t for k in ("intern", "student", "research assistant", "teaching assistant"))
-        for t in title_list
-    )
-    mostly_intern = bool(title_list) and intern_like >= max(1, len(title_list) - 1)
-    short_history = len(title_list) <= 2
+    worked: set[int] = set()
+    undated_job = False
+    for entry in resume.experience:
+        months = _months_worked(entry.period, now)
+        if _INTERN_RE.search(entry.title) and len(months or ()) <= _LONGEST_INTERNSHIP_MONTHS:
+            continue
+        if months is None:
+            undated_job = True
+        else:
+            worked |= months
 
-    return recently_graduated or still_studying or mostly_intern or short_history
+    if recently_graduated and year is not None:
+        # Jobs held alongside a degree do not make a new graduate senior, but
+        # a career that came before it does.
+        worked -= set(range((year - 4) * 12, year * 12 + 6))
+
+    if len(worked) >= JUNIOR_YEARS * 12:
+        return False
+    return recently_graduated or not undated_job
 
 
 def filter_jobs(
