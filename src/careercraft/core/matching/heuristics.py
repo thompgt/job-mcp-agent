@@ -49,20 +49,30 @@ _NOT_SENIORITY = (
     "account manager assistant",
 )
 
-_MASTERS_TERMS = (
-    "master's",
-    "masters degree",
-    "master's degree",
-    "ms degree",
-    "m.s.",
-    "m.sc",
-    "msc",
-    "ma degree",
-    "m.eng",
-    "meng",
-    "graduate degree",
+
+def _words(*terms: str) -> re.Pattern[str]:
+    """Match any of ``terms``, each a regex fragment, as whole words.
+
+    Degree abbreviations are short enough to sit inside ordinary words: a
+    plain ``in`` check finds "ms degree" in "Information systems degree".
+    """
+    return re.compile(rf"(?<![A-Za-z0-9])(?:{'|'.join(terms)})(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+#: A dotted abbreviation may carry on, as in "M.S.E." or "B.S.Ed".
+_MASTERS_RE = _words(
+    r"master's",
+    r"masters degrees?",
+    r"ms degrees?",
+    r"m\.s\.\w*",
+    r"m\.sc",
+    r"mscs?",
+    r"ma degrees?",
+    r"m\.eng",
+    r"meng",
+    r"graduate degrees?",
 )
-_PHD_TERMS = ("phd", "ph.d", "doctorate", "doctoral degree")
+_PHD_RE = _words(r"phds?", r"ph\.ds?", r"doctorates?", r"doctoral degrees?")
 
 #: Phrases that turn a stated degree into a preference rather than a gate.
 #: "Master's degree preferred" and "MS or equivalent experience" are not
@@ -86,7 +96,26 @@ _SOFTENERS = (
 
 #: A bachelor's named alongside the higher degree means the higher one is an
 #: alternative, not a floor.
-_BACHELOR_TERMS = ("bachelor", "b.s.", "bs degree", "b.sc", "bsc", "undergraduate degree")
+_BACHELOR_RE = _words(
+    r"bachelors?",
+    r"b\.s\.\w*",
+    r"bs degrees?",
+    r"b\.sc",
+    r"bscs?",
+    r"undergraduate degrees?",
+)
+
+#: What a resume calls each degree. Looser than the posting side, because an
+#: education entry names a degree outright and "MS" there needs no "degree".
+_HELD_DOCTORATE_RE = _words(
+    r"phds?", r"ph\.d", r"doctor", r"doctorate", r"(?:post)?doctoral", r"dphil"
+)
+_HELD_MASTERS_RE = _words(
+    r"m\.sc", r"msc[si]?", r"ms", r"m\.s\.\w*", r"masters?", r"m\.eng", r"meng"
+)
+_HELD_BACHELOR_RE = _words(
+    r"b\.sc", r"bscs?", r"bs", r"b\.s\.\w*", r"b\.eng", r"beng", r"bachelors?"
+)
 
 _SENTENCE_SPLIT = re.compile(r"[.;\n•]")
 
@@ -109,8 +138,8 @@ def job_is_senior(job: Job) -> bool:
     return bool(_SENIOR_RE.search(combined))
 
 
-def _demands_degree(text: str, terms: tuple[str, ...]) -> bool:
-    """Whether ``text`` makes one of ``terms`` a requirement, not a preference.
+def _demands_degree(text: str, degree: re.Pattern[str]) -> bool:
+    """Whether ``text`` makes ``degree`` a requirement, not a preference.
 
     Checked one clause at a time. A posting routinely says "Bachelor's degree
     required; Master's preferred" in a single sentence, and reading the whole
@@ -124,34 +153,33 @@ def _demands_degree(text: str, terms: tuple[str, ...]) -> bool:
         for clause in _SENTENCE_SPLIT.split(statement.text.lower())
     ]
     for clause in clauses:
-        if not any(term in clause for term in terms):
+        if not degree.search(clause):
             continue
         if any(soft in clause for soft in _SOFTENERS):
             continue
-        if any(bachelor in clause for bachelor in _BACHELOR_TERMS):
+        if _BACHELOR_RE.search(clause):
             continue  # named as one option among several
         return True
     return False
 
 
 def job_requires_masters(job: Job) -> bool:
-    return _demands_degree(f"{job.title}.\n{job.description}", _MASTERS_TERMS)
+    return _demands_degree(f"{job.title}.\n{job.description}", _MASTERS_RE)
 
 
 def job_requires_phd(job: Job) -> bool:
-    return _demands_degree(f"{job.title}.\n{job.description}", _PHD_TERMS)
+    return _demands_degree(f"{job.title}.\n{job.description}", _PHD_RE)
 
 
 def highest_degree(resume: ParsedResume) -> int:
     """Infer the candidate's highest degree from the education section."""
 
     def classify(text: str) -> int:
-        lowered = text.lower()
-        if any(k in lowered for k in ("phd", "ph.d", "doctor", "doctoral", "dphil")):
+        if _HELD_DOCTORATE_RE.search(text):
             return DOCTORATE
-        if any(k in lowered for k in ("m.sc", "msc", "ms ", "m.s.", "master", "m.eng", "meng")):
+        if _HELD_MASTERS_RE.search(text):
             return MASTER
-        if any(k in lowered for k in ("b.sc", "bsc", "bs ", "b.s.", "b.eng", "beng", "bachelor")):
+        if _HELD_BACHELOR_RE.search(text):
             return BACHELOR
         return UNKNOWN
 

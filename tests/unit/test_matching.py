@@ -7,6 +7,10 @@ from datetime import datetime, timezone
 import pytest
 
 from careercraft.core.matching.heuristics import (
+    BACHELOR,
+    DOCTORATE,
+    MASTER,
+    UNKNOWN,
     candidate_is_junior,
     filter_jobs,
     highest_degree,
@@ -17,7 +21,7 @@ from careercraft.core.matching.heuristics import (
 from careercraft.core.matching.keyword import KeywordScorer
 from careercraft.core.matching.service import rank_jobs
 from careercraft.core.resume.parse import parse_resume_text
-from careercraft.models import Job
+from careercraft.models import EducationEntry, Job, ParsedResume
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -104,6 +108,49 @@ def test_highest_degree_ranks_the_ladder(resume_text, senior_resume_text):
     junior = parse_resume_text(resume_text)
     senior = parse_resume_text(senior_resume_text)
     assert highest_degree(senior) > highest_degree(junior)
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Information systems degree required.",  # 'ms degree'
+        "MSCI index products knowledge required.",  # 'msc'
+        "Experience at Mengniu required.",  # 'meng'
+    ],
+)
+def test_degree_terms_are_not_matched_inside_words_in_a_posting(description):
+    assert not job_requires_masters(_job("Analyst", description))
+
+
+@pytest.mark.parametrize(
+    "description",
+    ["MS degree required.", "MSc required.", "Masters degrees required.", "MEng required."],
+)
+def test_whole_word_degree_terms_still_gate(description):
+    assert job_requires_masters(_job("Analyst", description))
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("BS Information Systems 2024", BACHELOR),
+        ("B.S. in Systems Engineering, 2024", BACHELOR),
+        ("B.S.E. Computer Science 2020", BACHELOR),
+        ("Research Labs Certificate 2020", UNKNOWN),  # 'bs '
+        ("Bengali language course 2020", UNKNOWN),  # 'beng'
+        ("Mastering Python 2023", UNKNOWN),  # 'master'
+        ("BSc, paper on doctored images 2020", BACHELOR),  # 'doctor'
+        ("MS Information Systems 2024", MASTER),
+        ("M.S.E. Robotics 2020", MASTER),
+        ("MSCS 2020", MASTER),
+        ("Master's in Statistics 2020", MASTER),
+        ("Doctorate in Physics 2010", DOCTORATE),
+        ("Ph.D. in Physics 2010", DOCTORATE),
+        ("Postdoctoral fellowship 2012", DOCTORATE),
+    ],
+)
+def test_highest_degree_reads_whole_words(text, expected):
+    assert highest_degree(ParsedResume(education=[EducationEntry(text=text)])) == expected
 
 
 def test_recent_graduate_is_junior(resume_text):
