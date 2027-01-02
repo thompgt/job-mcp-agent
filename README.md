@@ -121,7 +121,8 @@ the prose.
   generated from the FastAPI OpenAPI schema (`openapi-typescript`), so a Python
   response-shape change breaks the TS build rather than the user's browser.
 - **SQLite** with WAL, `PRAGMA user_version` migrations and content-addressed
-  job ids so refetching does not duplicate rows.
+  job ids so refetching does not duplicate rows, or **MongoDB** as an opt-in
+  store behind the same interface, tested by the same suite.
 - Security posture as code: allow-listed filesystem roots with symlink-resolved
   containment checks, `path=` rejected outright over HTTP, and a startup guard
   that *refuses* a non-loopback bind without an auth token. Scraped posting
@@ -150,7 +151,7 @@ the prose.
 | **NER model** (optional) | spaCy, default **`en_core_web_sm`**, used only to find a candidate name that is not on the first lines. | `core/resume/parse.py` |
 | **Statistical model** (always) | TF-IDF vector space fitted over the postings being ranked, blended with skill coverage/recall. No training, no download. | `core/matching/keyword.py` |
 | **Domain models** | Pydantic v2, `extra="forbid"`: `Job`, `JobSearchResult`, `ParsedResume` (+ `Contacts`, `EducationEntry`, `ExperienceEntry`, `ProjectEntry`), `ResumeSummary`, `JobMatch`, `MatchResult`, `CoverLetter`, `LetterBrief`, `Capability`/`Capabilities`. These are the tool return types, so their field names *are* the MCP contract. | `models.py` |
-| **Storage schema** | SQLite v1: `jobs`, `resumes`, `letters`, `saved_jobs`, `search_cache`. | `adapters/storage/sqlite.py` |
+| **Storage schema** | `jobs`, `resumes`, `letters`, `tailored_resumes`, `saved_jobs`, `search_cache`: tables in SQLite, or collections in MongoDB. | `adapters/storage/` |
 | **Wire schema** | FastAPI OpenAPI → `web/lib/schema.d.ts` via `openapi-typescript`. | `api/schemas.py`, `web/lib/` |
 
 ### Component layout
@@ -187,7 +188,7 @@ flowchart TB
     SVC --> JOBS
 
     subgraph adapters["careercraft.adapters"]
-        DB[("SQLite<br/>jobs · resumes · letters<br/>tailored_resumes · saved_jobs · search_cache")]
+        DB[("SQLite or MongoDB<br/>jobs · resumes · letters<br/>tailored_resumes · saved_jobs · search_cache")]
         LLM["Ollama / Null provider"]
         FILES["files: allow-listed paths,<br/>capped uploads"]
     end
@@ -219,7 +220,7 @@ src/careercraft/
 │   ├── export.py          Markdown, HTML and Word
 │   ├── letters/           generator (ollama → brief → template) · prompts
 │   └── jobs/              base protocol · jobicy · mock
-└── adapters/              storage/sqlite · llm/{ollama,null} · files
+└── adapters/              storage/{sqlite,mongodb} · llm/{ollama,null} · files
 web/                       Next.js 16 + React 19 + Tailwind 4 UI
 tests/                     unit · mcp (in-memory client) · api · cli
 scripts/                   dump_openapi.py · make_architecture_diagram.py
@@ -227,7 +228,7 @@ docs/                      MIGRATION-PLAN.md, assets/
 ```
 
 The layering rule is the load-bearing constraint: `careercraft.core` may not
-import `fastmcp`, `fastapi` or `sqlite3`, and ruff fails the build if it does.
+import `fastmcp`, `fastapi`, `pymongo` or `sqlite3`, and ruff fails the build if it does.
 Domain logic therefore stays unit-testable and reusable without any of them
 installed — which is also what makes the base install viable.
 
@@ -298,7 +299,7 @@ host model                careercraft                       outside world
      │
      ├─ parse_resume ──►  extract text (pypdf/PyMuPDF/docx/OCR)
      │                    → sections → skills → optional spaCy NER
-     │                    → store in SQLite                 ── local file
+     │                    → store in SQLite or MongoDB      ── local file
      │  ◄───────────────  ParsedResume{id, skills, experience, parse_warnings}
      │
      ├─ match_jobs ────►  search_jobs (cache → Jobicy) ──────► jobicy.com
@@ -498,6 +499,8 @@ servers. Copy `.env.example` to `.env` for local development, or use the host's
 | Variable | Default | Meaning |
 |---|---|---|
 | `CAREERCRAFT_DATA_DIR` | platform data dir | Where `careercraft.sqlite3` and uploads live |
+| `CAREERCRAFT_MONGODB_URL` | *(none)* | Store data in this MongoDB instead of SQLite; needs `[mongodb]` |
+| `CAREERCRAFT_MONGODB_DATABASE` | `careercraft` | Database name |
 | `CAREERCRAFT_ALLOWED_PATHS` | `~` | Comma-separated roots `parse_resume(path=…)` may read from |
 | `CAREERCRAFT_MAX_UPLOAD_BYTES` | `10485760` | Upload size cap |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Set to `disabled` to turn generation off |
@@ -517,12 +520,33 @@ servers. Copy `.env.example` to `.env` for local development, or use the host's
 | `CAREERCRAFT_ALLOW_UNAUTHENTICATED_BIND` | `0` | The named escape hatch for container networks |
 | `CAREERCRAFT_LOG_LEVEL` | `INFO` | |
 
-`careercraft info` prints the resolved configuration (with the token redacted).
+`careercraft info` prints the resolved configuration (with secrets redacted).
+
+### Using MongoDB
+
+SQLite needs no setup and is the default. To keep the data in MongoDB instead,
+install the extra and set the address:
+
+```bash
+uv pip install 'careercraft-mcp[mongodb]'
+export CAREERCRAFT_MONGODB_URL=mongodb://127.0.0.1:27017   # or a mongodb+srv:// address
+careercraft doctor                                         # says whether it connects
+```
+
+With Docker Compose, which can run MongoDB for you:
+
+```bash
+CAREERCRAFT_MONGODB_URL=mongodb://mongo:27017 docker compose --profile mongodb up
+```
+
+Existing SQLite data is left where it is and is not copied over. Uploaded and
+exported files stay in the data directory either way.
 
 ### Privacy and safety
 
 - **Your resume stays local.** Parsed on your machine, stored in a local SQLite
-  file. The only outbound request is the job-board search.
+  file. If you choose a hosted MongoDB, it is stored there instead.
+  Otherwise the only outbound request is the job-board search.
 - **Paths are allow-listed.** `parse_resume(path=…)` resolves symlinks and then
   checks containment; anything outside `CAREERCRAFT_ALLOWED_PATHS` is refused.
 - **Local paths are refused entirely over HTTP** — upload instead.
@@ -531,7 +555,7 @@ servers. Copy `.env.example` to `.env` for local development, or use the host's
 - **Fetched postings are pruned at startup** after `CAREERCRAFT_RETENTION_DAYS`, except any you saved or wrote a letter for.
   Deleting a resume deletes the letters generated from it, which quote it.
 - **Delete everything** by removing the data directory `careercraft info`
-  reports.
+  reports, and dropping the MongoDB database if you use one.
 
 ### Development
 

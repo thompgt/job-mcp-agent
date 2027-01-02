@@ -15,7 +15,7 @@ tests that need the heavy extras are marked and skip themselves.
 For the exact versions CI lints against, install from the lockfile instead:
 
 ```bash
-uv sync --locked --extra api --extra dev
+uv sync --locked --extra api --extra mongodb --extra dev
 ```
 
 `uv.lock` is checked in and `--locked` fails if it has drifted from
@@ -39,6 +39,14 @@ CI runs all four on Linux, macOS and Windows across Python 3.10 and 3.13,
 plus one job on the **base install with no extras at all** — that one exists
 because the optional-dependency design is only real if it is tested.
 
+The store tests run on SQLite. To run the whole suite on MongoDB instead, give
+it a server; each test uses its own database and drops it afterwards:
+
+```bash
+docker run --rm -d -p 127.0.0.1:27017:27017 mongo:8
+CAREERCRAFT_TEST_MONGODB_URL=mongodb://127.0.0.1:27017 pytest
+```
+
 ## Architecture
 
 ```
@@ -48,14 +56,14 @@ src/careercraft/
     matching/      seniority filters, keyword and embedding scorers
     jobs/          job board providers
     letters/       prompts, briefs, templates
-  adapters/        SQLite, filesystem, Ollama
+  adapters/        SQLite and MongoDB, filesystem, Ollama
   mcp/             the MCP server
   api/             the HTTP API
   service.py       one object that owns everything and implements every operation
 ```
 
 The layering is enforced by ruff, not by convention: `core/` may not import
-`fastmcp`, `fastapi` or `sqlite3`, and a stray import is a lint failure. The
+`fastmcp`, `fastapi`, `pymongo` or `sqlite3`, and a stray import is a lint failure. The
 point is that domain logic stays testable without any of them, and that the
 two transports cannot drift apart — v1 implemented the pipeline once in the
 MCP server and again in the API, and by the end they gave different answers.
