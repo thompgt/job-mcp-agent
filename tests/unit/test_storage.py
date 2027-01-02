@@ -1,4 +1,4 @@
-"""The SQLite store."""
+"""The store: SQLite, or MongoDB when CAREERCRAFT_TEST_MONGODB_URL is set."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import anyio
 
-from careercraft.adapters.storage import SqliteStore
+from careercraft.adapters.storage import MongoStore, SqliteStore, Store
 from careercraft.core.resume.parse import parse_resume_text
 from careercraft.models import CoverLetter, Job, TailoredResume
 
@@ -17,9 +17,7 @@ def _job(title: str = "Data Analyst", company: str = "Acme") -> Job:
     return Job(id=Job.make_id(title, company, title), title=title, company=company)
 
 
-async def test_initialize_is_idempotent(settings):
-    settings.ensure_dirs()
-    store = SqliteStore(settings.db_path)
+async def test_initialize_is_idempotent(store):
     await store.initialize()
     await store.initialize()
     assert await store.stats() == {
@@ -150,9 +148,13 @@ async def test_stats_counts_each_table(store, resume_text):
 # ------------------------------------------------------------- housekeeping
 
 
-def _age_rows(store: SqliteStore, table: str, column: str, days: int) -> None:
+def _age_rows(store: Store, table: str, column: str, days: int) -> None:
     """Backdate every row so pruning has something old to find."""
     stamp = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    if isinstance(store, MongoStore):
+        store._collection(table).update_many({}, {"$set": {column: stamp}})
+        return
+    assert isinstance(store, SqliteStore)
     with closing(sqlite3.connect(store.path)) as conn, conn:
         conn.execute(f"UPDATE {table} SET {column} = ?", (stamp,))
 
@@ -269,3 +271,26 @@ async def test_prune_keeps_a_posting_a_resume_was_tailored_to(store):
     await store.save_tailored(TailoredResume(id="t1", resume_id="r1", job_id=job.id, resume=resume))
     await store.prune(max_age_days=0)
     assert await store.get_job(job.id) is not None
+
+
+async def test_limits_mean_the_same_in_every_store(store):
+    """MongoDB reads 0 as no limit and -1 as one row, the reverse of SQLite."""
+    resume = parse_resume_text("Jane Doe")
+    resume.id = "r1"
+    for i in range(3):
+        await store.save_tailored(
+            TailoredResume(id=f"t{i}", resume_id="r1", job_id="j1", resume=resume)
+        )
+    assert len(await store.list_tailored("r1", limit=-1)) == 3
+    assert len(await store.list_tailored("r1", limit=2)) == 2
+    assert await store.list_tailored("r1", limit=0) == []
+    assert await store.list_tailored("other") == []
+
+
+async def test_deleting_a_resume_takes_its_tailored_versions(store):
+    resume = parse_resume_text("Jane Doe")
+    resume.id = "r1"
+    await store.save_resume(resume)
+    await store.save_tailored(TailoredResume(id="t1", resume_id="r1", job_id="j1", resume=resume))
+    assert await store.delete_resume("r1") is True
+    assert await store.get_tailored("t1") is None
