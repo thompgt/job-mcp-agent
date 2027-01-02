@@ -20,7 +20,7 @@ import anyio
 import anyio.to_thread
 
 from careercraft.adapters.llm import NullProvider, OllamaProvider
-from careercraft.adapters.storage import SqliteStore
+from careercraft.adapters.storage import Store, open_store
 from careercraft.core.export import export_filename, export_resume
 from careercraft.core.jobs import JobicyProvider, JobProvider, JobQuery, MockProvider
 from careercraft.core.jobs.text import heading_section, html_to_text
@@ -94,12 +94,12 @@ class CareerCraftService:
         self,
         settings: Settings | None = None,
         *,
-        store: SqliteStore | None = None,
+        store: Store | None = None,
         job_provider: JobProvider | None = None,
         llm: LLMProvider | None = None,
     ) -> None:
         self.settings = settings or get_settings()
-        self.store = store or SqliteStore(self.settings.db_path)
+        self.store: Store = store or open_store(self.settings)
         self.jobs: JobProvider = job_provider or JobicyProvider(
             base_url=self.settings.jobicy_base_url,
             timeout=self.settings.job_fetch_timeout,
