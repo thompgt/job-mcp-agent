@@ -223,6 +223,7 @@ src/careercraft/
 │   └── jobs/              base protocol · jobicy · mock
 └── adapters/              storage/{sqlite,mongodb} · llm/{ollama,null} · files
 web/                       Next.js 16 + React 19 + Tailwind 4 UI
+evals/                     labelled data and measurements, run locally
 tests/                     unit · mcp (in-memory client) · api · cli
 scripts/                   dump_openapi.py · make_architecture_diagram.py
 docs/                      MIGRATION-PLAN.md, assets/
@@ -269,9 +270,13 @@ installed — which is also what makes the base install viable.
   new skill or new wording starts rejected and waits for you.
 - **Nothing is invented.** A skill can be added only if a line of the resume
   already shows it. Anything else the job asks for is reported as a gap.
-- **Rewording is checked in code,** whoever wrote it. A rewrite that adds a
-  figure, skill, name or bigger role is refused. The check cannot catch every
-  overstatement, so its new words are listed for you to read.
+- **Rewording is checked in code,** whoever wrote it. Every new word must be
+  explained by the original, each figure must still describe the same thing, and
+  limits such as "helped", "not" or "tested" must survive. On 60 held-out test
+  pairs it let through 1 of 30 false claims (17 before this check was tightened)
+  and refused 10 of 30 honest rewrites. The pairs are AI-written; see
+  [evals/rewrites](evals/rewrites/README.md). New words are still listed for you
+  to read.
 - **It works without a local model.** The host's model can write rewordings, and
   everything else needs no model.
 - **Tailored versions stay on your machine** and are deleted with the resume.

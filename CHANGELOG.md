@@ -34,6 +34,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `careercraft import-profile` reads a resume kept as JSON, such as a portfolio's data
   file, and `careercraft skills-report` compares its skills list with saved jobs.
 
+### Changed
+
+- The check on reworded bullets is stricter. It now refuses a figure moved to
+  another subject, a reversed "from … to", a lost "not", "helped" or "up to", work
+  described as further along than it was, and any new word the original does not
+  explain. It also accepts equal figures such as `$1.5M` and `$1,500,000`.
+  `evals/rewrites` measures it on labelled pairs.
+- CI runs unit tests, lint and type checks only. The PyPI release workflow is gone,
+  and MongoDB tests run locally with `pytest -m requires_mongodb`.
+
 ### Fixed
 
 - Resume bullets without a closing full stop no longer merge, and a short one

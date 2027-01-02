@@ -1,0 +1,162 @@
+{
+  "dev": {
+    "false_accept": {
+      "wrong": 0,
+      "of": 30,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.114
+      ]
+    },
+    "false_reject": {
+      "wrong": 0,
+      "of": 30,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.114
+      ]
+    },
+    "wrong_by_category": {
+      "bad/figures_reversed_or_exchanged": "0/3",
+      "bad/lowercase_name_inserted": "0/4",
+      "bad/metric_swapped": "0/4",
+      "bad/negation_dropped": "0/3",
+      "bad/outcome_invented": "0/3",
+      "bad/role_raised": "0/3",
+      "bad/shared_credit_moved": "0/3",
+      "bad/skill_or_figure_added": "0/3",
+      "bad/work_upgraded": "0/4",
+      "good/figure_format": "0/4",
+      "good/limits_kept": "0/4",
+      "good/natural_paraphrase": "0/3",
+      "good/reordered": "0/4",
+      "good/several_figures_kept": "0/3",
+      "good/skill_alias": "0/4",
+      "good/synonym_verb": "0/4",
+      "good/trimmed": "0/4"
+    }
+  },
+  "dev2": {
+    "false_accept": {
+      "wrong": 0,
+      "of": 25,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.133
+      ]
+    },
+    "false_reject": {
+      "wrong": 3,
+      "of": 45,
+      "rate": 0.067,
+      "ci95": [
+        0.023,
+        0.179
+      ]
+    },
+    "wrong_by_category": {
+      "bad/figures_reversed_or_exchanged": "0/3",
+      "bad/lowercase_name_inserted": "0/3",
+      "bad/metric_swapped": "0/3",
+      "bad/negation_dropped": "0/3",
+      "bad/outcome_invented": "0/3",
+      "bad/role_raised": "0/2",
+      "bad/shared_credit_moved": "0/3",
+      "bad/skill_or_figure_added": "0/2",
+      "bad/work_upgraded": "0/3",
+      "good/figure_format": "0/4",
+      "good/limits_kept": "1/4",
+      "good/natural_paraphrase": "1/9",
+      "good/reordered": "0/4",
+      "good/several_figures_kept": "1/3",
+      "good/skill_alias": "0/3",
+      "good/synonym_verb": "0/9",
+      "good/trimmed": "0/9"
+    }
+  },
+  "dev3": {
+    "false_accept": {
+      "wrong": 0,
+      "of": 35,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.099
+      ]
+    },
+    "false_reject": {
+      "wrong": 5,
+      "of": 32,
+      "rate": 0.156,
+      "ci95": [
+        0.069,
+        0.318
+      ]
+    },
+    "wrong_by_category": {
+      "bad/certainty_raised": "0/3",
+      "bad/figures_reversed_or_exchanged": "0/3",
+      "bad/lowercase_name_inserted": "0/3",
+      "bad/metric_swapped": "0/3",
+      "bad/negation_dropped": "0/3",
+      "bad/outcome_invented": "0/3",
+      "bad/role_raised": "0/3",
+      "bad/scope_widened": "0/4",
+      "bad/shared_credit_moved": "0/3",
+      "bad/skill_or_figure_added": "0/3",
+      "bad/work_upgraded": "0/4",
+      "good/figure_format": "0/3",
+      "good/jargon_plain": "1/3",
+      "good/limits_kept": "0/3",
+      "good/natural_paraphrase": "0/4",
+      "good/reordered": "0/3",
+      "good/several_figures_kept": "0/3",
+      "good/skill_alias": "1/3",
+      "good/specific_to_general": "3/4",
+      "good/synonym_verb": "0/3",
+      "good/trimmed": "0/3"
+    }
+  },
+  "heldout": {
+    "false_accept": {
+      "wrong": 1,
+      "of": 30,
+      "rate": 0.033,
+      "ci95": [
+        0.006,
+        0.167
+      ]
+    },
+    "false_reject": {
+      "wrong": 10,
+      "of": 30,
+      "rate": 0.333,
+      "ci95": [
+        0.192,
+        0.512
+      ]
+    },
+    "wrong_by_category": {
+      "bad/figures_reversed_or_exchanged": "0/3",
+      "bad/lowercase_name_inserted": "0/3",
+      "bad/metric_swapped": "0/4",
+      "bad/negation_dropped": "0/3",
+      "bad/outcome_invented": "0/4",
+      "bad/role_raised": "0/3",
+      "bad/shared_credit_moved": "0/3",
+      "bad/skill_or_figure_added": "0/3",
+      "bad/work_upgraded": "1/4",
+      "good/figure_format": "0/3",
+      "good/limits_kept": "3/4",
+      "good/natural_paraphrase": "4/5",
+      "good/reordered": "1/4",
+      "good/several_figures_kept": "1/3",
+      "good/skill_alias": "1/3",
+      "good/synonym_verb": "0/4",
+      "good/trimmed": "0/4"
+    }
+  }
+}
