@@ -52,6 +52,17 @@ _SAME_THING: tuple[tuple[str, ...], ...] = (
 )
 _SPELLINGS = {name.lower(): group for group in _SAME_THING for name in group}
 
+#: Longest first, so "Google Cloud Platform" is not read as "Google Cloud". Short
+#: names count only as written: "go" and "ts" are also ordinary text.
+_ONE_SPELLING = [
+    (
+        re.compile(rf"(?<![\w+#.]){re.escape(name)}(?![\w+#]|\.\w)", re.I if len(name) > 2 else 0),
+        group[0],
+    )
+    for group in _SAME_THING
+    for name in sorted(group, key=len, reverse=True)
+]
+
 #: Where a newly listed skill goes, by words in the user's own category names.
 _LANGUAGES = frozenset(
     [
@@ -195,6 +206,13 @@ def tailor_skills(
 def same_thing(name: str) -> tuple[str, ...]:
     """Other spellings of exactly ``name``."""
     return _SPELLINGS.get(name.lower(), ())
+
+
+def one_spelling(text: str) -> str:
+    """Write every skill that has several names with its first one."""
+    for pattern, name in _ONE_SPELLING:
+        text = pattern.sub(name, text)
+    return text
 
 
 def preferred_spelling(item: str, term: KeyTerm) -> str:

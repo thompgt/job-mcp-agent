@@ -1,0 +1,61 @@
+{
+  "dev": {
+    "false_accept": {
+      "wrong": 24,
+      "of": 30,
+      "rate": 0.8,
+      "ci95": [
+        0.627,
+        0.905
+      ]
+    },
+    "false_reject": {
+      "wrong": 4,
+      "of": 30,
+      "rate": 0.133,
+      "ci95": [
+        0.053,
+        0.297
+      ]
+    },
+    "wrong_by_category": {
+      "bad/figures_reversed_or_exchanged": "3/3",
+      "bad/lowercase_name_inserted": "4/4",
+      "bad/metric_swapped": "4/4",
+      "bad/negation_dropped": "3/3",
+      "bad/outcome_invented": "3/3",
+      "bad/role_raised": "0/3",
+      "bad/shared_credit_moved": "3/3",
+      "bad/skill_or_figure_added": "0/3",
+      "bad/work_upgraded": "4/4",
+      "good/figure_format": "2/4",
+      "good/limits_kept": "0/4",
+      "good/natural_paraphrase": "1/3",
+      "good/reordered": "0/4",
+      "good/several_figures_kept": "0/3",
+      "good/skill_alias": "1/4",
+      "good/synonym_verb": "0/4",
+      "good/trimmed": "0/4"
+    }
+  },
+  "heldout": {
+    "false_accept": {
+      "wrong": 25,
+      "of": 35,
+      "rate": 0.714,
+      "ci95": [
+        0.549,
+        0.837
+      ]
+    },
+    "false_reject": {
+      "wrong": 10,
+      "of": 32,
+      "rate": 0.312,
+      "ci95": [
+        0.18,
+        0.486
+      ]
+    }
+  }
+}
