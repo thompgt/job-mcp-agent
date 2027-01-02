@@ -65,8 +65,8 @@ all = [
   "careercraft-mcp[mongodb]",
 ]
 
-# The runtime dependencies above are lower-bounded on purpose: this is a
-# published package, and pinning them would push a resolution conflict onto
+# The runtime dependencies above are lower-bounded on purpose: this is meant to
+# be installed as a package, and pinning them would push a resolution conflict onto
 # anyone installing it alongside something else. Reproducibility for
 # *developers* comes from uv.lock instead, which CI installs from.
 #
@@ -130,6 +130,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "ASYNC", "TID251", "RUF001"]
+"evals/**" = ["S", "TID251"]
 "scripts/**" = ["S"]
 # The layering rule below is a rule about the *core*. These are the layers
 # whose entire job is to own one of the banned imports.
@@ -184,7 +185,7 @@ warn_return_any = false
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-addopts = "-q --strict-markers --strict-config"
+addopts = "-q --strict-markers --strict-config -m 'not requires_mongodb'"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
@@ -192,6 +193,7 @@ markers = [
   "requires_pdf: needs the [pdf] extra",
   "requires_embeddings: needs the [embeddings] extra",
   "requires_ollama: needs a running Ollama daemon",
+  "requires_mongodb: needs a throwaway local MongoDB server; deselected by default",
 ]
 filterwarnings = ["error", "ignore::DeprecationWarning"]
 

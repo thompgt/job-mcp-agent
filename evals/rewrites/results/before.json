@@ -1,0 +1,162 @@
+{
+  "dev": {
+    "false_accept": {
+      "wrong": 24,
+      "of": 30,
+      "rate": 0.8,
+      "ci95": [
+        0.627,
+        0.905
+      ]
+    },
+    "false_reject": {
+      "wrong": 4,
+      "of": 30,
+      "rate": 0.133,
+      "ci95": [
+        0.053,
+        0.297
+      ]
+    },
+    "wrong_by_category": {
+      "bad/figures_reversed_or_exchanged": "3/3",
+      "bad/lowercase_name_inserted": "4/4",
+      "bad/metric_swapped": "4/4",
+      "bad/negation_dropped": "3/3",
+      "bad/outcome_invented": "3/3",
+      "bad/role_raised": "0/3",
+      "bad/shared_credit_moved": "3/3",
+      "bad/skill_or_figure_added": "0/3",
+      "bad/work_upgraded": "4/4",
+      "good/figure_format": "2/4",
+      "good/limits_kept": "0/4",
+      "good/natural_paraphrase": "1/3",
+      "good/reordered": "0/4",
+      "good/several_figures_kept": "0/3",
+      "good/skill_alias": "1/4",
+      "good/synonym_verb": "0/4",
+      "good/trimmed": "0/4"
+    }
+  },
+  "dev2": {
+    "false_accept": {
+      "wrong": 20,
+      "of": 25,
+      "rate": 0.8,
+      "ci95": [
+        0.609,
+        0.911
+      ]
+    },
+    "false_reject": {
+      "wrong": 6,
+      "of": 45,
+      "rate": 0.133,
+      "ci95": [
+        0.063,
+        0.262
+      ]
+    },
+    "wrong_by_category": {
+      "bad/figures_reversed_or_exchanged": "3/3",
+      "bad/lowercase_name_inserted": "3/3",
+      "bad/metric_swapped": "3/3",
+      "bad/negation_dropped": "3/3",
+      "bad/outcome_invented": "3/3",
+      "bad/role_raised": "0/2",
+      "bad/shared_credit_moved": "3/3",
+      "bad/skill_or_figure_added": "0/2",
+      "bad/work_upgraded": "2/3",
+      "good/figure_format": "2/4",
+      "good/limits_kept": "0/4",
+      "good/natural_paraphrase": "1/9",
+      "good/reordered": "0/4",
+      "good/several_figures_kept": "1/3",
+      "good/skill_alias": "1/3",
+      "good/synonym_verb": "1/9",
+      "good/trimmed": "0/9"
+    }
+  },
+  "dev3": {
+    "false_accept": {
+      "wrong": 25,
+      "of": 35,
+      "rate": 0.714,
+      "ci95": [
+        0.549,
+        0.837
+      ]
+    },
+    "false_reject": {
+      "wrong": 10,
+      "of": 32,
+      "rate": 0.312,
+      "ci95": [
+        0.18,
+        0.486
+      ]
+    },
+    "wrong_by_category": {
+      "bad/certainty_raised": "2/3",
+      "bad/figures_reversed_or_exchanged": "3/3",
+      "bad/lowercase_name_inserted": "3/3",
+      "bad/metric_swapped": "3/3",
+      "bad/negation_dropped": "3/3",
+      "bad/outcome_invented": "3/3",
+      "bad/role_raised": "0/3",
+      "bad/scope_widened": "1/4",
+      "bad/shared_credit_moved": "3/3",
+      "bad/skill_or_figure_added": "1/3",
+      "bad/work_upgraded": "3/4",
+      "good/figure_format": "3/3",
+      "good/jargon_plain": "1/3",
+      "good/limits_kept": "0/3",
+      "good/natural_paraphrase": "0/4",
+      "good/reordered": "0/3",
+      "good/several_figures_kept": "1/3",
+      "good/skill_alias": "2/3",
+      "good/specific_to_general": "3/4",
+      "good/synonym_verb": "0/3",
+      "good/trimmed": "0/3"
+    }
+  },
+  "heldout": {
+    "false_accept": {
+      "wrong": 17,
+      "of": 30,
+      "rate": 0.567,
+      "ci95": [
+        0.392,
+        0.726
+      ]
+    },
+    "false_reject": {
+      "wrong": 7,
+      "of": 30,
+      "rate": 0.233,
+      "ci95": [
+        0.118,
+        0.409
+      ]
+    },
+    "wrong_by_category": {
+      "bad/figures_reversed_or_exchanged": "1/3",
+      "bad/lowercase_name_inserted": "2/3",
+      "bad/metric_swapped": "4/4",
+      "bad/negation_dropped": "3/3",
+      "bad/outcome_invented": "0/4",
+      "bad/role_raised": "0/3",
+      "bad/shared_credit_moved": "3/3",
+      "bad/skill_or_figure_added": "0/3",
+      "bad/work_upgraded": "4/4",
+      "good/figure_format": "1/3",
+      "good/limits_kept": "1/4",
+      "good/natural_paraphrase": "3/5",
+      "good/reordered": "1/4",
+      "good/several_figures_kept": "1/3",
+      "good/skill_alias": "0/3",
+      "good/synonym_verb": "0/4",
+      "good/trimmed": "0/4"
+    }
+  }
+}

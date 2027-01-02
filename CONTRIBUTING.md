@@ -30,21 +30,37 @@ new release must not turn a check red on a commit that changed nothing.
 
 ```bash
 pytest
-ruff check src tests
-ruff format src tests
+ruff check src tests evals
+ruff format src tests evals
 mypy
 ```
 
-CI runs all four on Linux, macOS and Windows across Python 3.10 and 3.13,
-plus one job on the **base install with no extras at all** — that one exists
-because the optional-dependency design is only real if it is tested.
+CI runs these checks and nothing else. The tests run on Linux, macOS and
+Windows across Python 3.10 and 3.13, plus one job on the **base install with no
+extras at all** — that one exists because the optional-dependency design is only
+real if it is tested. A last job lints and type-checks `web/`. CI never deploys,
+publishes, builds an image or connects to a database server.
 
-The store tests run on SQLite. To run the whole suite on MongoDB instead, give
-it a server; each test uses its own database and drops it afterwards:
+### Checks that only run locally
+
+Tests that use a store run on SQLite. Each also has a MongoDB version, marked
+`requires_mongodb` and deselected by default. To run those, start a throwaway
+server on your own machine. Each test uses its own database and drops it
+afterwards, and any address that is not loopback is refused:
 
 ```bash
-docker run --rm -d -p 127.0.0.1:27017:27017 mongo:8
-CAREERCRAFT_TEST_MONGODB_URL=mongodb://127.0.0.1:27017 pytest
+docker run --rm -d --name careercraft-test-mongo -p 127.0.0.1:27117:27017 mongo:8
+CAREERCRAFT_TEST_MONGODB_URL=mongodb://127.0.0.1:27117 pytest -m requires_mongodb
+docker stop careercraft-test-mongo
+```
+
+Before changing packaging, the Dockerfile or the web build, also run what
+applies:
+
+```bash
+uv build
+docker build -t careercraft:local . && docker run --rm careercraft:local careercraft doctor
+cd web && npm ci && npm run build
 ```
 
 ## Architecture

@@ -24,9 +24,9 @@ repos:
     hooks:
       - id: ruff
         args: [--fix]
-        files: ^(src|tests)/
+        files: ^(src|tests|evals)/
       - id: ruff-format
-        files: ^(src|tests)/
+        files: ^(src|tests|evals)/
 
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v2.3.0
