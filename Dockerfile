@@ -36,7 +36,7 @@ COPY --from=build /dist/*.whl /tmp/
 # pattern straight to uv, which fails on a path that does not exist.
 RUN set -eu \
  && whl="$(ls /tmp/*.whl)" \
- && uv pip install --system --no-cache "${whl}[pdf,ocr,api]" \
+ && uv pip install --system --no-cache "${whl}[pdf,ocr,api,mongodb]" \
  && rm /tmp/*.whl
 
 # 0.0.0.0 is required for published ports to reach the process at all. The

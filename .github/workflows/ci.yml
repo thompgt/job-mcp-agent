@@ -28,7 +28,7 @@ jobs:
       # uv.lock has drifted from pyproject.toml, which is the only thing that
       # keeps a checked-in lock honest.
       - name: Install from uv.lock
-        run: uv sync --locked --extra api --extra dev
+        run: uv sync --locked --extra api --extra mongodb --extra dev
       - name: ruff check
         run: uv run ruff check src tests
       - name: ruff format
@@ -78,6 +78,24 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
         continue-on-error: true
+
+  # The same suite, with MongoDB as the store.
+  mongodb:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+    env:
+      CAREERCRAFT_TEST_MONGODB_URL: mongodb://127.0.0.1:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v5
+      - run: uv pip install --system -e '.[api,mongodb,dev]'
+      - run: pytest
 
   build:
     runs-on: ubuntu-latest

@@ -2,7 +2,7 @@
 
 v1 stored jobs in MongoDB as ``{source_hash, payload}`` — a key-value blob
 store, i.e. one table — which meant every user had to run a database server to
-try the project. SQLite in the platform data directory needs nothing, and the
+try the project. MongoDB is now opt-in (see ``mongodb.py``). SQLite in the platform data directory needs nothing, and the
 whole store is one file the user can delete.
 
 The stdlib ``sqlite3`` driver is synchronous, so every public method here is
@@ -133,6 +133,9 @@ class SqliteStore:
             return
         await anyio.to_thread.run_sync(self._migrate_sync)
         self._ready = True
+
+    async def aclose(self) -> None:
+        """Nothing to release: every operation closes its own connection."""
 
     async def _run(self, fn: Any, *args: Any) -> Any:
         await self.initialize()

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from platformdirs import user_data_path
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from careercraft.errors import ValidationFailed
@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     # -- storage -----------------------------------------------------------
     data_dir: Path = Field(default_factory=_default_data_dir)
     """Where the SQLite database and uploaded resumes live."""
+
+    mongodb_url: SecretStr | None = None
+    """Store everything in this MongoDB server instead of SQLite. Secret,
+    because a connection string usually contains a password."""
+
+    mongodb_database: str = "careercraft"
 
     max_upload_bytes: int = 10 * 1024 * 1024
 
@@ -114,6 +120,12 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    @field_validator("mongodb_url", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        """Compose and a copied .env.example both pass unset values as ''."""
+        return None if isinstance(value, str) and not value.strip() else value
+
     @field_validator("allowed_paths", "cors_origins", mode="before")
     @classmethod
     def _split_csv(cls, value: object) -> object:
@@ -137,6 +149,13 @@ class Settings(BaseSettings):
     @property
     def db_path(self) -> Path:
         return self.data_dir / "careercraft.sqlite3"
+
+    @property
+    def storage_label(self) -> str:
+        """Where data is kept, safe to print: never the connection string."""
+        if self.mongodb_url is None:
+            return f"SQLite ({self.db_path})"
+        return f"MongoDB (database {self.mongodb_database!r})"
 
     @property
     def upload_dir(self) -> Path:

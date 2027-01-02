@@ -1,4 +1,7 @@
-# Two services, both published on loopback only.
+# Two services, both published on loopback only, plus an optional MongoDB.
+#
+# Data goes to SQLite in the careercraft-data volume. To use MongoDB instead:
+#   CAREERCRAFT_MONGODB_URL=mongodb://mongo:27017 docker compose --profile mongodb up
 #
 # Ollama is deliberately not a service here. Most people who want it already
 # have it installed with their models pulled, and shipping a third container
@@ -19,12 +22,18 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       CAREERCRAFT_OLLAMA_MODEL: ${CAREERCRAFT_OLLAMA_MODEL:-llama3.2:1b}
       CAREERCRAFT_CORS_ORIGINS: http://localhost:3000
+      # Empty means SQLite. A MongoDB outside Compose works too.
+      CAREERCRAFT_MONGODB_URL: ${CAREERCRAFT_MONGODB_URL:-}
       CAREERCRAFT_LOG_LEVEL: ${CAREERCRAFT_LOG_LEVEL:-INFO}
     volumes:
       - careercraft-data:/data
     extra_hosts:
       # Linux does not resolve host.docker.internal by default.
       - "host.docker.internal:host-gateway"
+    depends_on:
+      mongo:
+        condition: service_healthy
+        required: false
     restart: unless-stopped
 
   web:
@@ -44,5 +53,19 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # No published port and so no password: only the api container can reach it.
+  mongo:
+    image: mongo:8
+    profiles: [mongodb]
+    volumes:
+      - careercraft-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
 volumes:
   careercraft-data:
+  careercraft-mongo:

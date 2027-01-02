@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- MongoDB as an optional store for everything CareerCraft keeps, with the
+  `[mongodb]` extra and `CAREERCRAFT_MONGODB_URL`. SQLite is still the default.
 - `ParsedResume` keeps the summary, certifications, awards, publications,
   interests, other education lines, and the skills section with its categories,
   wording and order. These were dropped before.

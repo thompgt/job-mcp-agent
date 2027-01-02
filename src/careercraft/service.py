@@ -20,7 +20,7 @@ import anyio
 import anyio.to_thread
 
 from careercraft.adapters.llm import NullProvider, OllamaProvider
-from careercraft.adapters.storage import SqliteStore
+from careercraft.adapters.storage import Store, open_store
 from careercraft.core.export import export_filename, export_resume
 from careercraft.core.jobs import JobicyProvider, JobProvider, JobQuery, MockProvider
 from careercraft.core.jobs.text import heading_section, html_to_text
@@ -94,12 +94,12 @@ class CareerCraftService:
         self,
         settings: Settings | None = None,
         *,
-        store: SqliteStore | None = None,
+        store: Store | None = None,
         job_provider: JobProvider | None = None,
         llm: LLMProvider | None = None,
     ) -> None:
         self.settings = settings or get_settings()
-        self.store = store or SqliteStore(self.settings.db_path)
+        self.store: Store = store or open_store(self.settings)
         self.jobs: JobProvider = job_provider or JobicyProvider(
             base_url=self.settings.jobicy_base_url,
             timeout=self.settings.job_fetch_timeout,
@@ -129,20 +129,23 @@ class CareerCraftService:
                 log.warning("startup.prune_failed", exc_info=True)
 
     async def shutdown(self) -> None:
-        """Release the providers' connection pools.
+        """Release the connection pools of the providers and the store.
 
         Both HTTP providers keep one client alive for their lifetime rather
         than building a fresh one per call — constructing an ``AsyncClient``
         loads a TLS trust store, which is close to a second on Windows. That
         makes closing them our job.
         """
-        for provider in (self.jobs, self.llm):
-            closer = getattr(provider, "aclose", None)
-            if closer is not None:
-                try:
-                    await closer()
-                except Exception:
-                    log.debug("shutdown.close_failed", provider=getattr(provider, "name", "?"))
+        # Shielded: an MCP server is usually stopped by cancelling it, and the
+        # first await here would otherwise end the clean-up.
+        with anyio.move_on_after(5, shield=True):
+            for provider in (self.jobs, self.llm, self.store):
+                closer = getattr(provider, "aclose", None)
+                if closer is not None:
+                    try:
+                        await closer()
+                    except Exception:
+                        log.debug("shutdown.close_failed", provider=getattr(provider, "name", "?"))
 
     # ---------------------------------------------------------------- jobs
 

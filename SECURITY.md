@@ -13,7 +13,10 @@ and can read files from disk on request. The design assumes that is worth
 protecting.
 
 **Where the data goes.** Resumes are parsed locally and stored in a local
-SQLite database. The only outbound request the base install makes is the job
+SQLite database, unless `CAREERCRAFT_MONGODB_URL` is set: then resumes, letters
+and jobs are stored on that MongoDB server, and a hosted one means they leave
+the machine. The server logs a warning when it is not on loopback. Otherwise the
+only outbound request the base install makes is the job
 board search, which carries the query string and nothing else. With Ollama
 configured, resume and posting text are sent to that daemon, which is
 loopback by default. There is no telemetry and no analytics.
