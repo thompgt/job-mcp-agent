@@ -1,0 +1,440 @@
+{
+  "splits": {
+    "dev": {
+      "resumes": [
+        {
+          "id": "dev-r1",
+          "text": "Maribel Oakhurst\n\nEDUCATION\nBS Statistics, Fenwick State University\nAug 2022 - May 2026\nGPA 3.7; coursework in regression, survey sampling, databases and experimental design\n\nEXPERIENCE\nData Intern, Larkspur Outfitters\nJun 2025 - Aug 2025\n- Wrote SQL queries to combine store sales and loyalty records for weekly category reviews\n- Built a Tableau dashboard used by four regional buyers to spot slow-moving products\n- Found duplicate customer records affecting 6% of loyalty reports and documented a fix\n\nStatistics Tutor, Fenwick State University\nSep 2023 - May 2026\n- Explained hypothesis testing and regression to about 20 undergraduates each week\n- Wrote short practice guides for R and Excel\n\nPROJECTS\nBike Share Demand\n- Cleaned two years of public trip data in Python and modelled daily demand with linear regression\n- Presented findings on weather and commuting effects to a class of 40\n\nSKILLS\nSQL, Python, pandas, R, Tableau, Excel, linear regression, hypothesis testing, data cleaning, presentation"
+        },
+        {
+          "id": "dev-r2",
+          "text": "Tobias Renquist\n\nEDUCATION\nBS Computer Science, Calder Institute of Technology\nAug 2013 - May 2017\n\nEXPERIENCE\nSenior Software Engineer, Halyard Payments\nMar 2021 - Present\n- Lead design of the ledger service, written in Java and Spring Boot, handling 40 million entries a day\n- Split a monolithic billing application into six services communicating over Kafka\n- Cut p99 latency of the transfer API from 900 ms to 180 ms by reworking PostgreSQL indexes and caching\n- Mentor four engineers and run the backend design review\n\nSoftware Engineer, Pinecrest Logistics\nJul 2017 - Feb 2021\n- Built REST APIs in Java and Go for shipment tracking used by 300 carriers\n- Introduced contract tests that halved integration defects between teams\n- Shared on-call duty for twelve production services\n- Moved nightly batch jobs to event-driven processing\n\nSKILLS\nJava, Go, Spring Boot, Kafka, PostgreSQL, Redis, Docker, Kubernetes, AWS, gRPC, REST, system design, distributed systems, code review, mentoring"
+        },
+        {
+          "id": "dev-r3",
+          "text": "Priyanka Solberg\n\nEDUCATION\nMS Computer Science, University of Eastmere\nAug 2020 - May 2022\nBS Mathematics, University of Eastmere\nAug 2016 - May 2020\n\nEXPERIENCE\nMachine Learning Engineer, Tangelo Streaming\nJul 2022 - Present\n- Train and ship ranking models in PyTorch that choose the home page rows for 8 million viewers\n- Ran eleven online A/B tests; the best raised weekly watch time by 3.1%\n- Built a two-tower retrieval model that replaced a hand-tuned candidate list\n- Set up daily retraining in Airflow with checks for feature drift\n- Serve models through a FastAPI service on Kubernetes with the platform team\n\nMachine Learning Intern, Graybeard Maps\nJun 2021 - Aug 2021\n- Compared gradient boosting and neural models for arrival time prediction\n- Reduced feature computation time by 40% by rewriting Spark jobs\n\nSKILLS\nPython, PyTorch, scikit-learn, XGBoost, Spark, SQL, Airflow, MLflow, FastAPI, Docker, Kubernetes, recommender systems, A/B testing, feature engineering"
+        },
+        {
+          "id": "dev-r4",
+          "text": "Delphine Achterberg\n\nEDUCATION\nBachelor of Science in Nursing, Wrenfield College\nAug 2016 - May 2020\n\nEXPERIENCE\nRegistered Nurse, Intensive Care, Saint Orla Medical Center\nMar 2022 - Present\n- Care for one or two critically ill adults per shift, including ventilated patients and those on vasopressors\n- Act as relief charge nurse about twice a month, setting assignments for a 16-bed unit\n- Precept new graduate nurses; nine have completed orientation with me\n- Helped lead a unit project that cut central line infections by a third\n\nRegistered Nurse, Step-Down Unit, Briar Hill Hospital\nJul 2020 - Feb 2022\n- Managed four patients per shift recovering from cardiac surgery\n- Taught patients and families about medicines and follow-up before discharge\n- Coordinated with case managers and pharmacists in daily rounds\n\nSKILLS\nCritical care, ventilator management, hemodynamic monitoring, patient education, discharge teaching, care planning, Epic charting, medication administration, precepting, RN license, CCRN, ACLS, BLS"
+        },
+        {
+          "id": "dev-r5",
+          "text": "Anselm Whitlock\n\nEDUCATION\nBBA Finance, Norvale University\nAug 2018 - May 2022\n\nEXPERIENCE\nFinancial Analyst, Copperline Home Goods\nSep 2023 - Present\n- Own the monthly forecast for a $140 million operating budget across nine departments\n- Explain budget variances to department heads and prepare slides for the CFO\n- Rebuilt the three-statement model in Excel, cutting the forecast cycle from eight days to five\n- Automated headcount reports with SQL and Power BI\n\nJunior Financial Analyst, Meridian Dairy Cooperative\nJun 2022 - Aug 2023\n- Prepared month-end accruals and balance sheet reconciliations with the accounting team\n- Tracked capital spending on 30 plant projects against approved amounts\n- Built a unit cost model that supported a price change on two product lines\n- Gathered department inputs for the annual budget\n\nSKILLS\nFinancial modeling, budgeting, forecasting, variance analysis, Excel, Power BI, SQL, NetSuite, Adaptive Planning, month-end close, capital expenditure tracking, executive presentations"
+        },
+        {
+          "id": "dev-r6",
+          "text": "Ikenna Farraday\n\nEDUCATION\nBS Information Systems, Stonebrook University\nAug 2015 - May 2019\n\nEXPERIENCE\nDevOps Engineer, Quillstone Health Software\nApr 2022 - Present\n- Run eleven Kubernetes clusters on AWS supporting 90 services\n- Manage all cloud infrastructure in Terraform, with review and policy checks on every change\n- Defined service level objectives with product teams and cut paging alerts by 55%\n- Lead incident response and write blameless postmortems\n- Built GitHub Actions pipelines that took release time from two hours to 15 minutes\n\nSystems Engineer, Osprey Web Hosting\nJun 2019 - Mar 2022\n- Administered 600 Linux servers and automated patching with Ansible\n- Replaced Nagios with Prometheus and Grafana\n- Wrote Python tools for capacity reports and certificate renewal\n- Took part in a 24-hour on-call rotation\n\nSKILLS\nKubernetes, AWS, Terraform, Linux, Ansible, Prometheus, Grafana, GitHub Actions, Helm, Python, Bash, networking, incident response, observability, capacity planning"
+        }
+      ],
+      "jobs": [
+        {
+          "id": "dev-j1",
+          "title": "Junior Data Analyst",
+          "company": "Foxglove Grocers",
+          "level": "Junior",
+          "description": "Foxglove Grocers runs 85 neighborhood stores. We are hiring a junior data analyst to join our merchandising team. You will write SQL against our sales warehouse, keep weekly store dashboards accurate, and answer questions from buyers about promotions and pricing. You will also help check data quality when new stores open. We are looking for a bachelor's degree in a quantitative subject, working knowledge of SQL and a dashboard tool such as Tableau or Power BI, and the ability to explain a chart to someone who does not work with data. Internships count as experience and no full-time experience is needed. A senior analyst will review your work and help you grow during the first year."
+        },
+        {
+          "id": "dev-j2",
+          "title": "Senior Data Scientist, Experimentation",
+          "company": "Brightwater Travel",
+          "level": "Senior",
+          "description": "You will set the direction for experimentation and causal inference at Brightwater Travel. Responsibilities include designing tests for marketplace settings where users affect each other, building quasi-experimental methods for pricing changes, and advising vice presidents on what the evidence supports. You will lead a group of three scientists and own our statistical standards. Requirements: seven or more years of experience in data science after your degree, deep knowledge of causal inference including difference-in-differences and synthetic control, fluent Python or R, and SQL. A PhD in statistics, economics or a related field is strongly preferred. You should have a record of influencing product strategy and of leading other scientists. Experience with two-sided marketplaces is a plus."
+        },
+        {
+          "id": "dev-j3",
+          "title": "Reporting Associate",
+          "company": "Hollis Valley Health Network",
+          "level": "",
+          "description": "Our quality office turns hospital records into figures that leaders can act on, and we need someone careful and curious to help. Each week you will pull information from our records system, check it for gaps, summarize what changed, and prepare clear charts for department managers. You will also keep a written guide to how every measure is defined and respond to requests from managers who need a number quickly. This is an entry-level position suited to a recent graduate who enjoyed statistics, economics or a similar course of study. Comfort with querying databases and with spreadsheets is needed; healthcare knowledge is not, and we will teach it. You should write clearly and notice when a figure looks wrong."
+        },
+        {
+          "id": "dev-j4",
+          "title": "Staff Backend Engineer, Money Movement",
+          "company": "Kestrel Ledger",
+          "level": "Senior",
+          "description": "Kestrel Ledger provides accounts and transfers to small banks. As staff engineer for money movement you will own the architecture of the services that post, settle and reconcile transactions. You will write design documents, lead work across three teams, and still spend about half your time in code. Our systems must stay correct through retries, partial failures and traffic spikes, so we care about idempotency, consistency and clear data models. We ask for eight or more years building server-side systems, strong skill in a compiled language such as Java, Go or Kotlin, experience with relational databases and message queues at scale, and a history of mentoring engineers. Experience in financial technology is helpful. We do not require a particular degree."
+        },
+        {
+          "id": "dev-j5",
+          "title": "Sales Engineer, Cloud and Machine Learning Platform",
+          "company": "Nimbusworks",
+          "level": "Mid",
+          "description": "Help enterprise customers say yes to Nimbusworks. You will partner with account executives to run product demonstrations, answer security questionnaires, and lead proof-of-concept projects on our platform, which covers Kubernetes, AWS, Terraform, Python, PyTorch model serving, Kafka streaming and PostgreSQL. You will carry a shared revenue quota and travel to customer sites about 40% of the time. Requirements: three or more years in presales, solutions consulting or technical sales; excellent presentation skills; and experience handling objections from both engineers and procurement teams. You should be able to discuss cloud architecture and machine learning at a conceptual level, although you will not write production code. Pay includes base salary plus commission tied to the team's quarterly bookings target."
+        },
+        {
+          "id": "dev-j6",
+          "title": "Applied Scientist, Personalization",
+          "company": "Marlowe Books Online",
+          "level": "Mid",
+          "description": "Every reader who opens our shop should find something they want to read next. You will own the systems that decide which titles each person sees, from choosing an initial set of candidates to putting them in order. The work covers framing the problem, building models, releasing them to live traffic, and measuring with controlled trials whether readers are better served. You will work with two engineers and a product manager. We are looking for at least three years of experience putting learned models in front of customers, sound judgment about offline and online measurement, and strong programming ability. A master's degree in a computational field is preferred. We do not mind which frameworks you have used, provided you can explain your choices."
+        },
+        {
+          "id": "dev-j7",
+          "title": "Platform Engineer, Model Serving",
+          "company": "Verdant Robotics Cloud",
+          "level": "Mid",
+          "description": "Our scientists produce dozens of models, and your job is to make running them dull and dependable. You will build the internal platform that packages models, deploys them to Kubernetes, scales them with demand, and reports latency and cost. The team sits between machine learning and infrastructure, and members have come from both sides as well as from backend development. You will write services in Go or Python, improve deployment pipelines, and share an on-call rotation. Requirements: four or more years in software, infrastructure or machine learning engineering; production experience with containers and a major cloud; and care for the people who use your tools. Prior exposure to model serving is useful, but we will teach what you lack."
+        },
+        {
+          "id": "dev-j8",
+          "title": "Transitional Care Coordinator",
+          "company": "Aldergate Community Health",
+          "level": "Mid",
+          "description": "Patients often struggle in the first weeks after leaving the hospital. As a transitional care coordinator you will call and visit recently discharged adults, review their medicines, arrange follow-up appointments, and alert physicians when something is going wrong. You will carry a panel of about 45 patients and work closely with social workers and home health agencies. An active registered nurse license and at least three years of bedside experience with adults are required. A bachelor's degree in nursing is preferred. Experience in case management is helpful but not required, since training is provided. Strong teaching skills and patience matter most. Hours are weekdays from eight to five, with no nights and one weekend day each quarter."
+        },
+        {
+          "id": "dev-j9",
+          "title": "Charge Nurse, Medical ICU",
+          "company": "Tidewater Regional Hospital",
+          "level": "Senior",
+          "description": "Tidewater Regional is seeking a permanent night charge nurse for our 20-bed medical intensive care unit. You will direct patient flow, make staff assignments, support nurses during emergencies, and take a light patient load when census is high. You will also guide new staff and take part in unit quality projects. Requirements: active RN license, a bachelor's degree in nursing, four or more years of nursing experience with at least two in adult critical care, and current ACLS and BLS certification. CCRN certification and some experience as a charge or relief charge nurse are preferred. Three 12-hour night shifts each week, with a shift differential. We support further study with an annual tuition benefit."
+        },
+        {
+          "id": "dev-j10",
+          "title": "Senior Financial Analyst, FP&A",
+          "company": "Ironbridge Kitchens",
+          "level": "Senior",
+          "description": "Ironbridge Kitchens makes cookware sold in 30 countries. Reporting to the director of FP&A, you will lead the rolling forecast, build the annual budget with department leaders, and prepare the monthly results package for the executive team. You will improve our planning models and look into margin changes by product line. Requirements: a bachelor's degree in finance or accounting, four or more years in corporate finance, advanced Excel modeling, and confidence presenting to executives. Experience with a planning system and with a reporting tool such as Power BI is preferred, as is time spent in a manufacturing or consumer products business. You will review the work of one junior analyst but will have no formal direct reports at first."
+        },
+        {
+          "id": "dev-j11",
+          "title": "Senior Site Reliability Engineer",
+          "company": "Lanternfish Games",
+          "level": "Senior",
+          "description": "Three million people play our games each evening, and they notice when servers fail. You will improve the reliability of the infrastructure behind matchmaking, accounts and chat. Duties include setting service level objectives, running incident reviews, automating cluster upgrades, planning capacity for launches, and removing repetitive manual work. Requirements: five or more years in site reliability, DevOps or systems engineering; expert knowledge of Kubernetes and Linux; infrastructure as code with Terraform or similar; experience building monitoring with Prometheus or an equivalent; and scripting in Python or Go. You will join an on-call rotation of eight people across two time zones. Experience with large launch events is a plus. Remote work is possible within North America."
+        },
+        {
+          "id": "dev-j12",
+          "title": "Commercial Planning Partner",
+          "company": "Saltmarsh Brewing",
+          "level": "",
+          "description": "Saltmarsh is growing from a regional brewer into a national one and needs a clear view of where the money goes. You will sit with the sales, brewing and distribution leaders, understand their plans, and turn them into a single picture of expected income and spending for the year ahead. When actual results differ from the plan, you will find out why and recommend what to do. You will also judge whether proposed equipment purchases and new products are likely to pay back. We want someone with three to six years of experience doing this kind of work inside a company, strong spreadsheet skills, and the confidence to challenge a department head politely. A business or accounting degree is expected."
+        }
+      ],
+      "labels": {
+        "dev-r1": {
+          "dev-j1": 3,
+          "dev-j2": 1,
+          "dev-j3": 3,
+          "dev-j4": 0,
+          "dev-j5": 0,
+          "dev-j6": 1,
+          "dev-j7": 0,
+          "dev-j8": 0,
+          "dev-j9": 0,
+          "dev-j10": 1,
+          "dev-j11": 0,
+          "dev-j12": 1
+        },
+        "dev-r2": {
+          "dev-j1": 0,
+          "dev-j2": 0,
+          "dev-j3": 0,
+          "dev-j4": 3,
+          "dev-j5": 1,
+          "dev-j6": 0,
+          "dev-j7": 2,
+          "dev-j8": 0,
+          "dev-j9": 0,
+          "dev-j10": 0,
+          "dev-j11": 1,
+          "dev-j12": 0
+        },
+        "dev-r3": {
+          "dev-j1": 1,
+          "dev-j2": 1,
+          "dev-j3": 0,
+          "dev-j4": 0,
+          "dev-j5": 1,
+          "dev-j6": 3,
+          "dev-j7": 2,
+          "dev-j8": 0,
+          "dev-j9": 0,
+          "dev-j10": 0,
+          "dev-j11": 0,
+          "dev-j12": 0
+        },
+        "dev-r4": {
+          "dev-j1": 0,
+          "dev-j2": 0,
+          "dev-j3": 0,
+          "dev-j4": 0,
+          "dev-j5": 0,
+          "dev-j6": 0,
+          "dev-j7": 0,
+          "dev-j8": 2,
+          "dev-j9": 3,
+          "dev-j10": 0,
+          "dev-j11": 0,
+          "dev-j12": 0
+        },
+        "dev-r5": {
+          "dev-j1": 1,
+          "dev-j2": 0,
+          "dev-j3": 1,
+          "dev-j4": 0,
+          "dev-j5": 0,
+          "dev-j6": 0,
+          "dev-j7": 0,
+          "dev-j8": 0,
+          "dev-j9": 0,
+          "dev-j10": 3,
+          "dev-j11": 0,
+          "dev-j12": 3
+        },
+        "dev-r6": {
+          "dev-j1": 0,
+          "dev-j2": 0,
+          "dev-j3": 0,
+          "dev-j4": 1,
+          "dev-j5": 1,
+          "dev-j6": 0,
+          "dev-j7": 2,
+          "dev-j8": 0,
+          "dev-j9": 0,
+          "dev-j10": 0,
+          "dev-j11": 3,
+          "dev-j12": 0
+        }
+      }
+    },
+    "test": {
+      "resumes": [
+        {
+          "id": "test-r1",
+          "text": "Lucan Feathering\n\nEDUCATION\nBS Computer Science, Ashgrove University\nAug 2022 - May 2026\nGPA 3.6; coursework in algorithms, operating systems, databases and machine learning\n\nEXPERIENCE\nSoftware Engineering Intern, Bluepeg Scheduling\nMay 2025 - Aug 2025\n- Added calendar export to a Django application used by 2,000 clinics\n- Wrote 60 unit tests and fixed eleven reported bugs\n- Took part in code review and daily planning with a team of six\n\nTeaching Assistant, Data Structures, Ashgrove University\nJan 2024 - May 2026\n- Led weekly lab sessions for 30 students and graded Java assignments\n\nPROJECTS\nCourse Planner\n- Built a web app with React, Flask and PostgreSQL that checks degree requirements; 150 students signed up\nHandwriting Reader\n- Trained a small convolutional network in PyTorch to read digits, reaching 98% accuracy\n- Compared it with a logistic regression baseline\n\nSKILLS\nPython, Java, JavaScript, React, Django, Flask, PostgreSQL, Git, Docker, PyTorch, unit testing, Linux"
+        },
+        {
+          "id": "test-r2",
+          "text": "Rosalind Achebe-Thorne\n\nEDUCATION\nBS Computer Engineering, Port Hadley University\nAug 2014 - May 2018\n\nEXPERIENCE\nSenior Data Engineer, Cobalt Insurance Group\nFeb 2022 - Present\n- Lead a team of four building the claims data platform on Snowflake and AWS\n- Designed streaming ingestion with Kafka and Spark for 200 million events a day\n- Introduced data contracts and automated tests, reducing failed pipelines by 70%\n- Cut warehouse spending by $310,000 a year through clustering and workload changes\n\nData Engineer, Juniper Ticketing\nJul 2018 - Jan 2022\n- Built and ran 120 Airflow pipelines feeding finance and marketing reports\n- Modelled sales and event tables in dbt for 50 analysts\n- Migrated an on-premises Oracle warehouse to Redshift with no missed reporting days\n- Wrote Python libraries for loading data that five teams adopted\n\nSKILLS\nPython, SQL, Spark, Kafka, Airflow, dbt, Snowflake, Redshift, AWS, Terraform, data modeling, data quality, pipeline design, technical leadership"
+        },
+        {
+          "id": "test-r3",
+          "text": "Cassidy Bramwell\n\nEDUCATION\nBA Communications, Lindenhall College\nAug 2015 - May 2019\n\nEXPERIENCE\nMarketing Manager, Peppercorn Software\nJan 2022 - Present\n- Plan and run demand campaigns for a scheduling product with a $1.2 million annual budget\n- Raised qualified leads by 48% in two years through search, webinars and email\n- Manage two specialists and one agency\n- Launched a customer webinar series that averages 400 attendees\n\nMarketing Specialist, Dovetail Furniture\nJun 2019 - Dec 2021\n- Wrote email campaigns for 250,000 subscribers and tested subject lines weekly\n- Ran paid social advertising with a monthly budget of $40,000\n- Rewrote 80 product pages, lifting organic search traffic by 35%\n- Reported campaign results to the sales team each month\n\nSKILLS\nCampaign planning, demand generation, email marketing, SEO, paid search, paid social, HubSpot, Salesforce, Google Analytics, copywriting, webinars, budget management, team leadership, customer research"
+        },
+        {
+          "id": "test-r4",
+          "text": "Emeric Vandermolen\n\nEDUCATION\nMEd Curriculum and Instruction, Highmoor University\nAug 2021 - May 2023\nBS Mathematics, Highmoor University\nAug 2016 - May 2020\n\nEXPERIENCE\nMathematics Teacher, Cedar Flats High School\nAug 2020 - Present\n- Teach algebra, geometry and statistics to about 140 students each year\n- Lead the algebra team of five teachers and wrote the shared course now used in three schools\n- Raised the pass rate on the state algebra exam from 61% to 78% over four years\n- Train colleagues in using Desmos and Google Classroom through monthly workshops\n- Meet with families and counselors to support students who fall behind\n\nSummer Program Instructor, Quarry Lake Learning Center\nJun 2018 - Aug 2020\n- Designed a six-week course for students entering ninth grade\n- Used short weekly quizzes to adjust lessons\n\nSKILLS\nCurriculum design, lesson planning, assessment design, instructional coaching, public speaking, workshop facilitation, Google Classroom, Canvas, Desmos, Excel, differentiated instruction, state teaching license"
+        },
+        {
+          "id": "test-r5",
+          "text": "Noor Castellane\n\nEDUCATION\nBS Supply Chain Management, Westbrook Polytechnic\nAug 2018 - May 2022\n\nEXPERIENCE\nSupply Chain Analyst, Thistle & Pine Skincare\nOct 2023 - Present\n- Forecast monthly demand for 450 products sold through retail and online channels\n- Improved forecast accuracy from 64% to 77% by separating promotions from base sales\n- Set safety stock levels that lowered inventory by $2.1 million without more stockouts\n- Lead the monthly demand review with sales and production\n\nLogistics Coordinator, Rookery Freight Services\nJun 2022 - Sep 2023\n- Booked and tracked 60 truckloads a week across 14 carriers\n- Compared carrier rates and delivery times, saving 8% on two main routes\n- Resolved late shipments with warehouses and customers\n- Built an Excel tool to report on-time delivery by route\n\nSKILLS\nDemand forecasting, inventory planning, safety stock, S&OP, SAP, Excel, SQL, Power BI, carrier management, transportation, supplier communication, root cause analysis, process improvement"
+        },
+        {
+          "id": "test-r6",
+          "text": "Junia Halvorsen\n\nEDUCATION\nBA Interactive Media, Scarborough Arts College\nAug 2017 - May 2021\n\nEXPERIENCE\nFrontend Engineer, Papertrail Invoicing\nFeb 2023 - Present\n- Build the customer web application in React and TypeScript for 60,000 small businesses\n- Led the redesign of the invoice editor, raising completed invoices by 12%\n- Created a shared component library used by three product teams\n- Brought the main flows up to WCAG AA accessibility standards\n- Write Node.js endpoints when features need them\n\nWeb Developer, Honeycomb Digital Agency\nJul 2021 - Jan 2023\n- Delivered 14 client websites in JavaScript, React and WordPress\n- Cut average page load time in half by resizing images and splitting code\n- Worked directly with designers and clients to agree on scope\n\nSKILLS\nTypeScript, JavaScript, React, Next.js, HTML, CSS, Node.js, GraphQL, PostgreSQL, Jest, Cypress, Figma, accessibility, design systems, web performance"
+        },
+        {
+          "id": "test-r7",
+          "text": "Bertrand Okonjo-Vale\n\nEDUCATION\nMS Financial Mathematics, University of Carrowmore\nAug 2019 - May 2021\nBS Applied Mathematics, University of Carrowmore\nAug 2015 - May 2019\n\nEXPERIENCE\nQuantitative Risk Analyst, Northgate Mutual Bank\nAug 2023 - Present\n- Develop probability of default models for a $6 billion commercial loan book in Python\n- Run quarterly stress tests and explain the results to the risk committee\n- Wrote model documentation that passed two regulatory reviews without major findings\n- Built backtests that exposed an outdated loss assumption\n\nRisk Analyst, Silverbirch Asset Management\nJul 2021 - Jul 2023\n- Calculated daily value at risk for 35 portfolios and investigated breaches\n- Automated limit reports in SQL and Python, saving ten hours a week\n- Simulated portfolio losses with Monte Carlo methods\n- Answered portfolio managers' questions about risk drivers\n\nSKILLS\nPython, R, SQL, SAS, credit risk modeling, stress testing, value at risk, Monte Carlo simulation, time series, logistic regression, optimization, model documentation, Excel"
+        },
+        {
+          "id": "test-r8",
+          "text": "Saoirse Lindqvist\n\nEDUCATION\nMS Computer Science, Natural Language Processing, Tarnwell University\nAug 2024 - May 2026\nThesis: reducing unsupported statements in summaries of long documents\nBS Linguistics and Computer Science, Tarnwell University\nAug 2020 - May 2024\n\nEXPERIENCE\nGraduate Research Assistant, Tarnwell Language Lab\nSep 2024 - May 2026\n- Fine-tuned transformer models for summarization and ran experiments on eight GPUs\n- First author of a workshop paper on measuring factual errors\n- Built an evaluation set of 1,200 annotated summaries with three annotators\n- Released the code, which other labs have reused\n\nResearch Intern, Corvid Search\nJun 2025 - Aug 2025\n- Tested dense retrieval models for support articles, improving recall at 10 by 9%\n- Wrote data loading and training scripts in PyTorch\n\nSKILLS\nPython, PyTorch, Hugging Face Transformers, NLP, fine-tuning, summarization, information retrieval, model evaluation, annotation design, NumPy, Git, Slurm, technical writing"
+        }
+      ],
+      "jobs": [
+        {
+          "id": "test-j1",
+          "title": "Software Engineer, Early Career",
+          "company": "Mossback Libraries",
+          "level": "Junior",
+          "description": "Mossback builds catalog and lending software for public libraries. We are hiring an engineer with up to four years of experience; new graduates are welcome and pay depends on experience. You will work across our web application, adding features to Python services, adjusting pages in JavaScript, writing tests, and fixing problems that librarians report. You will pair with a senior engineer for your first three months and join code reviews from the first week. We look for a computer science degree or equivalent practical experience, comfort in at least one programming language, a basic understanding of relational databases and version control, and a habit of asking questions. Experience from internships, class projects or agency work all counts."
+        },
+        {
+          "id": "test-j2",
+          "title": "Product Engineer",
+          "company": "Gooseberry Appointments",
+          "level": "Mid",
+          "description": "Salons and clinics use Gooseberry all day, often on a phone with one hand busy. We need an engineer who cares how that feels. You will take ideas from a rough sketch to something customers use, own what people see and touch in the browser, and work side by side with our designer. You will notice when a page is slow, when a form is confusing, or when someone using a screen reader would be stuck, and you will fix it. Some changes will take you into the server code. We ask for at least three years of professional experience building web products and examples of work you are proud of. We care about your craft, not your degree or favorite framework."
+        },
+        {
+          "id": "test-j3",
+          "title": "Senior Data Engineer, Platform",
+          "company": "Fairlead Shipping",
+          "level": "Senior",
+          "description": "Fairlead tracks 9,000 vessels, and every position report passes through the platform you will lead. You will design batch and streaming pipelines, set standards for data quality, and guide three engineers. Current tools include Spark, Kafka, Airflow and a cloud warehouse, and you will help decide what comes next. Requirements: six or more years in data engineering, expert SQL and Python, experience running streaming systems in production, a good grasp of data modeling, and a record of leading technical projects across teams. Experience controlling cloud costs is valuable. You will share an on-call rotation with five colleagues. A degree in computer science or engineering is preferred, although equivalent experience is fine. The role can be remote."
+        },
+        {
+          "id": "test-j4",
+          "title": "Analytics Engineer",
+          "company": "Wicklow Meal Kits",
+          "level": "Mid",
+          "description": "You will own the layer between raw data and the people who use it. Day to day, that means building tested, documented tables in dbt and Snowflake, agreeing on metric definitions with finance and operations, and helping analysts write faster queries. Our pipelines are run by another team, so this role concentrates on modeling and trust rather than ingestion. Requirements: three or more years in analytics engineering, data engineering or a closely related role; excellent SQL; hands-on experience with dbt or a similar transformation tool; dimensional modeling; and version control. Some Python is useful. This is an individual contributor position without direct reports. You should enjoy talking with business teams and turning vague questions into precise definitions."
+        },
+        {
+          "id": "test-j5",
+          "title": "Senior Marketing Manager, Growth",
+          "company": "Tallow & Reed HR Software",
+          "level": "Senior",
+          "description": "We sell HR software to companies with 50 to 500 employees and want to double the number of sales conversations marketing creates. You will own the plan and the budget, choose the channels, and manage a team of three covering content, paid media and email. You will work with the sales director every week to agree on lead quality and report results to the chief executive. Requirements: six or more years in marketing with at least two managing people, experience generating leads for business software, strong command of campaign measurement, and hands-on knowledge of a marketing automation system and a CRM. A bachelor's degree is preferred. Experience with webinars or industry events would be welcome in this role."
+        },
+        {
+          "id": "test-j6",
+          "title": "Learning Experience Designer, Quantitative Subjects",
+          "company": "Papercrane Learning",
+          "level": "Mid",
+          "description": "Papercrane makes interactive courses for teenagers. You will decide what learners should be able to do by the end of each unit, sequence the ideas, write explanations and practice problems, and work with illustrators and developers to bring them to life. When usage data shows that learners get stuck, you will find out why and revise. We are looking for someone who knows secondary mathematics deeply and has seen first-hand where young people struggle with it. At least three years of experience creating learning materials, in a school or a company, is required, and a graduate degree in education is an advantage. You do not need to code or to have worked in technology before."
+        },
+        {
+          "id": "test-j7",
+          "title": "Senior Demand Planner",
+          "company": "Bellwether Pet Foods",
+          "level": "Mid",
+          "description": "Bellwether supplies pet food to grocers and online shops. You will produce the monthly statistical forecast for 600 items, adjust it for promotions and launches with the sales team, and present it at our sales and operations planning meeting. You will track forecast error, recommend stock targets to the supply team, and improve our planning process. Requirements: a bachelor's degree in supply chain, business or a similar subject; three or more years in demand planning, forecasting or supply chain analysis; advanced Excel; and experience with an ERP system such as SAP. SQL or a dashboard tool is helpful. Consumer goods experience is preferred. The position is based at our head office three days each week."
+        },
+        {
+          "id": "test-j8",
+          "title": "Model Validation Specialist, Credit",
+          "company": "Harrowgate Savings Bank",
+          "level": "Mid",
+          "description": "As part of the independent second line, you will challenge the models our bank uses to estimate loan losses and set capital. For each model you will review the theory, test the data and assumptions, build a comparison model, and write a report that regulators may read. You will present conclusions to model owners and follow up on corrective actions. Requirements: a master's degree in mathematics, statistics, finance or a similar subject; four or more years of experience developing or validating risk models at a financial institution; strong Python, R or SAS; and clear writing. Knowledge of stress testing and supervisory guidance on model risk is important. General machine learning experience without exposure to banking will not be enough."
+        },
+        {
+          "id": "test-j9",
+          "title": "Research Engineer, Language Models",
+          "company": "Ember Atlas AI",
+          "level": "Junior",
+          "description": "Join a team of ten studying how to make language models more truthful when they work from long source material. You will implement ideas from papers, run fine-tuning experiments, build evaluation sets, and help write up results. We expect you to keep careful records and to say when an idea did not work. This position is intended for people finishing a master's degree or PhD, or with up to two years of experience afterward. Requirements: graduate research in natural language processing or a closely related area, strong Python and PyTorch, and evidence of research work such as a thesis, publication or released code. Experience with multi-GPU training or human annotation would be very useful to the group."
+        },
+        {
+          "id": "test-j10",
+          "title": "Graduate Machine Learning Engineer",
+          "company": "Sextant Document Services",
+          "level": "Junior",
+          "description": "Our graduate program places new engineers on a team that reads invoices, contracts and letters automatically. During the first year you will prepare training data, train and evaluate text and image models, and help put them behind an API with support from a mentor. We hire graduates with a bachelor's or master's degree in computer science, mathematics or a related field, completed within the past two years. You should program well in Python, understand the basics of machine learning, and have built at least one model through coursework, a project or an internship. Experience with PyTorch and with text data is a bonus. We value solid software habits, including testing and code review, as much as modeling knowledge."
+        },
+        {
+          "id": "test-j11",
+          "title": "Customer Education Manager",
+          "company": "Stratalake",
+          "level": "Mid",
+          "description": "Stratalake's data platform connects Snowflake, Airflow, Kafka, dbt, Spark, Python and React dashboards, and new customers need help learning it. You will build our training program: plan webinars, write guides and short video scripts, run live onboarding workshops, and measure whether customers who attend stay longer. You will work with product marketing and customer success, and our engineers will supply technical detail. Requirements: four or more years in customer education, teaching, training or marketing; excellent writing and public speaking; and experience organizing a program from start to finish. You will not write code or build pipelines. Curiosity about technology is needed, but a technical background is not. Some experience with a learning management system is a plus."
+        },
+        {
+          "id": "test-j12",
+          "title": "Network Modeling Analyst",
+          "company": "Overland Parcel",
+          "level": "Mid",
+          "description": "Where should the next sorting center go, and how many trucks should run each night? You will answer questions like these for a parcel carrier that serves eleven states. The work includes building simulation and optimization models, estimating the cost of different scenarios, and explaining the trade-offs to operations directors. We welcome people from logistics who have taught themselves modeling, and people from quantitative fields who want to learn logistics. Requirements: a bachelor's degree in supply chain, mathematics, engineering or similar; three or more years of analytical work; strong Excel and SQL; and a willingness to visit depots. Python or another modeling language is preferred, as is knowledge of transportation costs. Your work will directly guide spending on buildings and vehicles."
+        }
+      ],
+      "labels": {
+        "test-r1": {
+          "test-j1": 3,
+          "test-j2": 1,
+          "test-j3": 0,
+          "test-j4": 0,
+          "test-j5": 0,
+          "test-j6": 0,
+          "test-j7": 0,
+          "test-j8": 0,
+          "test-j9": 1,
+          "test-j10": 2,
+          "test-j11": 0,
+          "test-j12": 0
+        },
+        "test-r2": {
+          "test-j1": 1,
+          "test-j2": 0,
+          "test-j3": 3,
+          "test-j4": 2,
+          "test-j5": 0,
+          "test-j6": 0,
+          "test-j7": 0,
+          "test-j8": 0,
+          "test-j9": 0,
+          "test-j10": 0,
+          "test-j11": 1,
+          "test-j12": 0
+        },
+        "test-r3": {
+          "test-j1": 0,
+          "test-j2": 0,
+          "test-j3": 0,
+          "test-j4": 0,
+          "test-j5": 3,
+          "test-j6": 1,
+          "test-j7": 0,
+          "test-j8": 0,
+          "test-j9": 0,
+          "test-j10": 0,
+          "test-j11": 2,
+          "test-j12": 0
+        },
+        "test-r4": {
+          "test-j1": 0,
+          "test-j2": 0,
+          "test-j3": 0,
+          "test-j4": 0,
+          "test-j5": 0,
+          "test-j6": 3,
+          "test-j7": 0,
+          "test-j8": 0,
+          "test-j9": 0,
+          "test-j10": 0,
+          "test-j11": 2,
+          "test-j12": 0
+        },
+        "test-r5": {
+          "test-j1": 0,
+          "test-j2": 0,
+          "test-j3": 0,
+          "test-j4": 1,
+          "test-j5": 0,
+          "test-j6": 0,
+          "test-j7": 3,
+          "test-j8": 0,
+          "test-j9": 0,
+          "test-j10": 0,
+          "test-j11": 0,
+          "test-j12": 2
+        },
+        "test-r6": {
+          "test-j1": 2,
+          "test-j2": 3,
+          "test-j3": 0,
+          "test-j4": 0,
+          "test-j5": 0,
+          "test-j6": 0,
+          "test-j7": 0,
+          "test-j8": 0,
+          "test-j9": 0,
+          "test-j10": 0,
+          "test-j11": 0,
+          "test-j12": 0
+        },
+        "test-r7": {
+          "test-j1": 0,
+          "test-j2": 0,
+          "test-j3": 0,
+          "test-j4": 1,
+          "test-j5": 0,
+          "test-j6": 0,
+          "test-j7": 1,
+          "test-j8": 3,
+          "test-j9": 0,
+          "test-j10": 0,
+          "test-j11": 0,
+          "test-j12": 2
+        },
+        "test-r8": {
+          "test-j1": 1,
+          "test-j2": 0,
+          "test-j3": 0,
+          "test-j4": 0,
+          "test-j5": 0,
+          "test-j6": 0,
+          "test-j7": 0,
+          "test-j8": 1,
+          "test-j9": 3,
+          "test-j10": 3,
+          "test-j11": 0,
+          "test-j12": 0
+        }
+      }
+    }
+  }
+}
