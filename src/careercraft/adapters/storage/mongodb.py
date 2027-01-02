@@ -63,6 +63,12 @@ class MongoStore:
     def __init__(self, url: str, database: str = "careercraft", *, timeout: float = 5.0) -> None:
         if importlib.util.find_spec("pymongo") is None:
             raise DependencyMissing("MongoDB storage", "mongodb")
+        if not url.startswith(("mongodb://", "mongodb+srv://")):
+            # The driver would take the whole value for a host name.
+            raise ValidationFailed(
+                "CAREERCRAFT_MONGODB_URL is not a MongoDB address.",
+                remedy="It must start with mongodb:// or mongodb+srv://.",
+            )
         self._url = url
         self._timeout_ms = int(timeout * 1000)
         self._client: MongoClient[Document] | None = None

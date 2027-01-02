@@ -12,12 +12,17 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
+from typing import TYPE_CHECKING
 
 from careercraft import __version__
 from careercraft.errors import CareerCraftError, DependencyMissing
 from careercraft.logging import configure_logging, get_logger
 from careercraft.settings import Settings, get_settings
+
+if TYPE_CHECKING:
+    from careercraft.service import CareerCraftService
 
 log = get_logger(__name__)
 
@@ -95,6 +100,19 @@ def _apply_overrides(settings: Settings, args: argparse.Namespace) -> Settings:
     return settings
 
 
+@asynccontextmanager
+async def _running_service(settings: Settings) -> AsyncIterator[CareerCraftService]:
+    """A started service for one command, closed again afterwards."""
+    from careercraft.service import build_service
+
+    service = build_service(settings)
+    try:
+        await service.startup()
+        yield service
+    finally:
+        await service.shutdown()
+
+
 def _cmd_serve(settings: Settings) -> int:
     from careercraft.mcp.server import build_server
 
@@ -158,18 +176,27 @@ def _cmd_doctor(settings: Settings) -> int:
     from careercraft.capabilities import collect
     from careercraft.service import build_service
 
-    async def probe() -> tuple[bool, str | None]:
+    async def probe() -> tuple[bool, str | None, str | None]:
         service = build_service(settings)
+        problem = None
         try:
-            return await service.llm_status()
+            if settings.mongodb_url is not None:
+                try:
+                    await service.store.initialize()
+                except CareerCraftError as exc:
+                    problem = str(exc)
+            return *await service.llm_status(), problem
         finally:
             await service.shutdown()
 
-    ready, hint = anyio.run(probe)
+    ready, hint, storage_problem = anyio.run(probe)
     report = collect(transport=settings.transport, ollama_reachable=ready, ollama_hint=hint)
 
     print(f"careercraft-mcp {report.version}  (python {report.python})")
     print(f"data dir: {settings.data_dir}")
+    print(f"storage: {settings.storage_label}")
+    if storage_problem:
+        print(f"  [MISS] {storage_problem}")
     print()
     missing = []
     for cap in report.capabilities:
@@ -199,15 +226,13 @@ def _cmd_parse(settings: Settings, path: str, *, persist: bool) -> int:
     import anyio
 
     from careercraft.adapters.files import resolve_allowed
-    from careercraft.service import build_service
 
     async def run() -> int:
-        service = build_service(settings)
-        await service.startup()
-        target = resolve_allowed(path, settings.allowed_paths, transport="stdio")
-        resume = await service.parse_resume(path=target, persist=persist)
-        print(json.dumps(resume.model_dump(mode="json"), indent=2))
-        return 0
+        async with _running_service(settings) as service:
+            target = resolve_allowed(path, settings.allowed_paths, transport="stdio")
+            resume = await service.parse_resume(path=target, persist=persist)
+            print(json.dumps(resume.model_dump(mode="json"), indent=2))
+            return 0
 
     return anyio.run(run)
 
@@ -216,22 +241,22 @@ def _cmd_import_profile(settings: Settings, path: str, *, copy_contacts: bool) -
     import anyio
 
     from careercraft.adapters.files import resolve_allowed
-    from careercraft.service import build_service
 
     async def run() -> int:
-        service = build_service(settings)
-        await service.startup()
-        target = resolve_allowed(path, settings.allowed_paths, transport="stdio")
-        resume, source = await service.import_profile(
-            target.read_text(encoding="utf-8"), source_name=target.name, copy_contacts=copy_contacts
-        )
-        print(f"Stored as resume {resume.id}, now your latest.")
-        if source is not None:
-            origin = source.source_name or source.id
-            print(f"Name and contact details copied from {origin}.")
-        else:
-            print("It has no name or contact details, so exports will not either.")
-        return 0
+        async with _running_service(settings) as service:
+            target = resolve_allowed(path, settings.allowed_paths, transport="stdio")
+            resume, source = await service.import_profile(
+                target.read_text(encoding="utf-8"),
+                source_name=target.name,
+                copy_contacts=copy_contacts,
+            )
+            print(f"Stored as resume {resume.id}, now your latest.")
+            if source is not None:
+                origin = source.source_name or source.id
+                print(f"Name and contact details copied from {origin}.")
+            else:
+                print("It has no name or contact details, so exports will not either.")
+            return 0
 
     return anyio.run(run)
 
@@ -240,7 +265,6 @@ def _cmd_skills_report(settings: Settings, resume_id: str | None) -> int:
     import anyio
 
     from careercraft.models import SkillDemand
-    from careercraft.service import build_service
 
     def show(entry: SkillDemand) -> None:
         required = f", required by {entry.required}" if entry.required else ""
@@ -249,21 +273,22 @@ def _cmd_skills_report(settings: Settings, resume_id: str | None) -> int:
             print(f"      shown by: {entry.evidence}")
 
     async def run() -> int:
-        service = build_service(settings)
-        await service.startup()
-        report = await service.skills_report(resume_id)
-        print(f"Compared with {report.jobs} saved or pasted job{'s' if report.jobs != 1 else ''}.")
-        print("\nYou show these but do not list them:")
-        for entry in report.unlisted[:20]:
-            show(entry)
-        if not report.unlisted:
-            print("  none")
-        print("\nAsked for, but not on your resume. List one only if you have it:")
-        for entry in report.gaps[:20]:
-            show(entry)
-        if not report.gaps:
-            print("  none")
-        return 0
+        async with _running_service(settings) as service:
+            report = await service.skills_report(resume_id)
+            print(
+                f"Compared with {report.jobs} saved or pasted job{'s' if report.jobs != 1 else ''}."
+            )
+            print("\nYou show these but do not list them:")
+            for entry in report.unlisted[:20]:
+                show(entry)
+            if not report.unlisted:
+                print("  none")
+            print("\nAsked for, but not on your resume. List one only if you have it:")
+            for entry in report.gaps[:20]:
+                show(entry)
+            if not report.gaps:
+                print("  none")
+            return 0
 
     return anyio.run(run)
 

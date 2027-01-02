@@ -151,6 +151,13 @@ class Settings(BaseSettings):
         return self.data_dir / "careercraft.sqlite3"
 
     @property
+    def storage_label(self) -> str:
+        """Where data is kept, safe to print: never the connection string."""
+        if self.mongodb_url is None:
+            return f"SQLite ({self.db_path})"
+        return f"MongoDB (database {self.mongodb_database!r})"
+
+    @property
     def upload_dir(self) -> Path:
         return self.data_dir / "uploads"
 

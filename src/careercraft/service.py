@@ -129,14 +129,14 @@ class CareerCraftService:
                 log.warning("startup.prune_failed", exc_info=True)
 
     async def shutdown(self) -> None:
-        """Release the providers' connection pools.
+        """Release the connection pools of the providers and the store.
 
         Both HTTP providers keep one client alive for their lifetime rather
         than building a fresh one per call — constructing an ``AsyncClient``
         loads a TLS trust store, which is close to a second on Windows. That
         makes closing them our job.
         """
-        for provider in (self.jobs, self.llm):
+        for provider in (self.jobs, self.llm, self.store):
             closer = getattr(provider, "aclose", None)
             if closer is not None:
                 try:
