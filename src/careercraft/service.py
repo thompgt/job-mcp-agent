@@ -136,13 +136,16 @@ class CareerCraftService:
         loads a TLS trust store, which is close to a second on Windows. That
         makes closing them our job.
         """
-        for provider in (self.jobs, self.llm, self.store):
-            closer = getattr(provider, "aclose", None)
-            if closer is not None:
-                try:
-                    await closer()
-                except Exception:
-                    log.debug("shutdown.close_failed", provider=getattr(provider, "name", "?"))
+        # Shielded: an MCP server is usually stopped by cancelling it, and the
+        # first await here would otherwise end the clean-up.
+        with anyio.move_on_after(5, shield=True):
+            for provider in (self.jobs, self.llm, self.store):
+                closer = getattr(provider, "aclose", None)
+                if closer is not None:
+                    try:
+                        await closer()
+                    except Exception:
+                        log.debug("shutdown.close_failed", provider=getattr(provider, "name", "?"))
 
     # ---------------------------------------------------------------- jobs
 

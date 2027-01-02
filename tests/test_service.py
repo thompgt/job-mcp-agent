@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 from pathlib import Path
 
+import anyio
 import pytest
 
 from careercraft.core.matching import DEFAULT_MIN_SCORE
@@ -317,3 +318,18 @@ async def test_a_letter_can_use_the_tailored_version(service):
 async def test_a_heading_is_not_taken_for_the_job_title(service):
     assert (await service.add_job(description="Requirements\n- Python")).title == "Untitled role"
     assert (await service.add_job(description="Data Analyst\n- Python")).title == "Data Analyst"
+
+
+async def test_shutdown_closes_the_store_even_when_cancelled(service, monkeypatch):
+    """Stopping an MCP server cancels it, which used to leave connections open."""
+    closed = []
+
+    async def aclose():
+        await anyio.sleep(0)
+        closed.append(True)
+
+    monkeypatch.setattr(service.store, "aclose", aclose)
+    with anyio.CancelScope() as scope:
+        scope.cancel()
+        await service.shutdown()
+    assert closed == [True]
