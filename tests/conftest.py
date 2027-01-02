@@ -1,10 +1,12 @@
 """Shared fixtures.
 
-Every test gets its own data directory and its own SQLite file, or its own
-MongoDB database when ``CAREERCRAFT_TEST_MONGODB_URL`` names a server, and no test
+Every test gets its own data directory and its own SQLite file, and no test
 touches the network: the job provider is the in-process mock and the language
 model is the null provider. The two integration points that do speak HTTP —
 Jobicy and Ollama — are tested against ``respx`` mocks in ``tests/unit``.
+
+Every test that uses a store also exists in a MongoDB version, marked
+``requires_mongodb`` and deselected by default. See CONTRIBUTING.md to run them.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import pytest
 
 from careercraft.adapters.llm import NullProvider
 from careercraft.adapters.storage import Store, open_store
+from careercraft.adapters.storage.mongodb import _is_local, mongodb_hosts
 from careercraft.core.jobs import MockProvider
 from careercraft.service import CareerCraftService
 from careercraft.settings import Settings
@@ -51,36 +54,43 @@ def senior_resume_text() -> str:
     return (FIXTURES / "synthetic_senior_resume.txt").read_text(encoding="utf-8")
 
 
-TEST_MONGODB_URL = os.environ.get("CAREERCRAFT_TEST_MONGODB_URL")
+def _test_mongodb_url() -> str:
+    """The server for the ``requires_mongodb`` tests, which must be a local one.
+
+    The tests create and drop databases, so a hosted or live server is refused.
+    """
+    url = os.environ.get("CAREERCRAFT_TEST_MONGODB_URL", "")
+    if not url:
+        pytest.skip("set CAREERCRAFT_TEST_MONGODB_URL to a throwaway local server")
+    if not _is_local(mongodb_hosts(url)):
+        pytest.fail("CAREERCRAFT_TEST_MONGODB_URL must be a loopback address")
+    return url
 
 
-@pytest.fixture
-def mongodb_database() -> Iterator[str]:
-    """A database name no other test uses, dropped afterwards."""
-    name = f"careercraft_test_{uuid4().hex}"
-    yield name
-    if TEST_MONGODB_URL:
-        from pymongo import MongoClient
-
-        with MongoClient(TEST_MONGODB_URL) as client:
-            client.drop_database(name)
-
-
-@pytest.fixture
-def settings(tmp_path: Path, mongodb_database: str) -> Settings:
+@pytest.fixture(
+    params=["sqlite", pytest.param("mongodb", marks=pytest.mark.requires_mongodb)],
+)
+def settings(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Settings]:
     """Settings pointed entirely at a temp directory.
 
     ``ollama_base_url="disabled"`` is what :func:`build_service` reads to wire
     in the null provider, but tests construct the service directly anyway.
     """
-    return Settings(
+    url = _test_mongodb_url() if request.param == "mongodb" else None
+    database = f"careercraft_test_{uuid4().hex}"
+    yield Settings(
         data_dir=tmp_path / "data",
         allowed_paths=[tmp_path],
         ollama_base_url="disabled",
         transport="stdio",
-        mongodb_url=TEST_MONGODB_URL,
-        mongodb_database=mongodb_database,
+        mongodb_url=url,
+        mongodb_database=database,
     )
+    if url:
+        from pymongo import MongoClient
+
+        with MongoClient(url) as client:
+            client.drop_database(database)
 
 
 @pytest.fixture

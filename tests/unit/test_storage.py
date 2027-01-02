@@ -1,4 +1,4 @@
-"""The store: SQLite, or MongoDB when CAREERCRAFT_TEST_MONGODB_URL is set."""
+"""The store: SQLite by default, and MongoDB under ``-m requires_mongodb``."""
 
 from __future__ import annotations
 

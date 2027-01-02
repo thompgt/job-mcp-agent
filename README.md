@@ -6,8 +6,7 @@ An MCP server that turns a resume into targeted job applications — parsing,
 matching, resume tailoring and cover letters, running entirely on your machine.
 
 [![CI](https://github.com/thompgt/job-mcp-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/thompgt/job-mcp-agent/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/careercraft-mcp.svg)](https://pypi.org/project/careercraft-mcp/)
-[![Python](https://img.shields.io/pypi/pyversions/careercraft-mcp.svg)](https://pypi.org/project/careercraft-mcp/)
+[![Python](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Point Claude Desktop, Claude Code or Cursor at it and ask:
@@ -124,7 +123,7 @@ the prose.
   response-shape change breaks the TS build rather than the user's browser.
 - **SQLite** with WAL, `PRAGMA user_version` migrations and content-addressed
   job ids so refetching does not duplicate rows, or **MongoDB** as an opt-in
-  store behind the same interface, tested by the same suite.
+  store behind the same interface, covered by the same tests.
 - Security posture as code: allow-listed filesystem roots with symlink-resolved
   containment checks, `path=` rejected outright over HTTP, and a startup guard
   that *refuses* a non-loopback bind without an auth token. Scraped posting
@@ -132,12 +131,12 @@ the prose.
 - A checked-in `uv.lock` that CI's lint job installs from with `--locked`, so
   the linting toolchain is reproducible and lock drift is a failed check;
   the test matrix still resolves fresh, because that is what proves the
-  published package's lower bounds still hold.
+  package's lower bounds still hold.
 - Docker + Compose (loopback-only published ports), pre-commit, and a GitHub
   Actions matrix across 3 OSes × Python 3.10/3.13 — including a base-install-only
-  job, since "the extras are optional" is a claim that has to be tested, and a
-  `docker` job that builds the image and curls its healthcheck, since "the
-  Dockerfile works" is another one.
+  job, since "the extras are optional" is a claim that has to be tested. CI runs
+  unit tests, lint and type checks only: it never deploys, publishes or connects
+  to a database server. The MongoDB tests are marked and run locally.
 
 ---
 
@@ -382,6 +381,8 @@ The HTTP API and the web UI are a second surface over the *same*
 
 ### As an MCP server
 
+The package is not on PyPI, so these commands install it from this repository.
+
 **Claude Desktop** — add to `claude_desktop_config.json`, then restart:
 
 ```json
@@ -389,7 +390,7 @@ The HTTP API and the web UI are a second surface over the *same*
   "mcpServers": {
     "careercraft": {
       "command": "uvx",
-      "args": ["--from", "careercraft-mcp[pdf]", "careercraft-mcp"]
+      "args": ["--from", "careercraft-mcp[pdf] @ git+https://github.com/thompgt/job-mcp-agent", "careercraft-mcp"]
     }
   }
 }
@@ -404,7 +405,7 @@ The HTTP API and the web UI are a second surface over the *same*
 **Claude Code**
 
 ```bash
-claude mcp add careercraft -- uvx --from 'careercraft-mcp[pdf]' careercraft-mcp
+claude mcp add careercraft -- uvx --from 'careercraft-mcp[pdf] @ git+https://github.com/thompgt/job-mcp-agent' careercraft-mcp
 ```
 
 **Cursor** — the same `mcpServers` block in `~/.cursor/mcp.json`.
@@ -414,7 +415,7 @@ reading.
 
 ### Install sizes, and what is optional
 
-The base install is deliberately small so `uvx careercraft-mcp` starts in
+The base install is deliberately small so `uvx` starts it in
 seconds rather than downloading a machine-learning stack.
 
 | Install | Approx. size | Adds |
@@ -433,7 +434,7 @@ see what your install supports and the exact command to enable the rest.
 ### From a terminal, without an MCP host
 
 ```bash
-uv tool install 'careercraft-mcp[pdf]'
+uv tool install 'careercraft-mcp[pdf] @ git+https://github.com/thompgt/job-mcp-agent'
 
 careercraft doctor              # what this install can do, and what is missing
 careercraft info                # resolved configuration as JSON
@@ -489,7 +490,7 @@ servers. Copy `.env.example` to `.env` for local development, or use the host's
   "mcpServers": {
     "careercraft": {
       "command": "uvx",
-      "args": ["--from", "careercraft-mcp[pdf]", "careercraft-mcp"],
+      "args": ["--from", "careercraft-mcp[pdf] @ git+https://github.com/thompgt/job-mcp-agent", "careercraft-mcp"],
       "env": {
         "CAREERCRAFT_ALLOWED_PATHS": "/Users/you/Documents",
         "CAREERCRAFT_OLLAMA_MODEL": "llama3.2:3b"
@@ -531,7 +532,7 @@ SQLite needs no setup and is the default. To keep the data in MongoDB instead,
 install the extra and set the address:
 
 ```bash
-uv pip install 'careercraft-mcp[mongodb]'
+uv pip install 'careercraft-mcp[mongodb] @ git+https://github.com/thompgt/job-mcp-agent'
 export CAREERCRAFT_MONGODB_URL=mongodb://127.0.0.1:27017   # or a mongodb+srv:// address
 careercraft doctor                                         # says whether it connects
 ```
@@ -569,14 +570,15 @@ uv venv && uv pip install -e '.[all,dev]'
 pre-commit install
 
 pytest                      # unit, MCP (in-memory client), API and CLI tests
-ruff check src tests
-ruff format --check src tests
+ruff check src tests evals
+ruff format --check src tests evals
 mypy
 ```
 
 Tests marked `requires_pdf`, `requires_nlp`, `requires_embeddings` and
 `requires_ollama` skip themselves when the dependency is absent, and CI runs a
-base-install-only job to keep the no-extras path honest.
+base-install-only job to keep the no-extras path honest. `requires_mongodb`
+tests are deselected unless asked for; CONTRIBUTING.md shows how to run them.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and
 [docs/MIGRATION-PLAN.md](docs/MIGRATION-PLAN.md) for why the architecture is
